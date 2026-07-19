@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     const { email, name, password } = body;
 
     if (!email || !name || !password) {
-      return new NextResponse('Missing name, email, or password', { status: 400 });
+      return NextResponse.json({ message: 'Missing name, email, or password' }, { status: 400 });
     }
 
     const exist = await prisma.user.findUnique({
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     });
 
     if (exist) {
-      return new NextResponse('User already exists', { status: 400 });
+      return NextResponse.json({ message: 'An account with this email already exists. Try signing in instead.' }, { status: 400 });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -35,6 +35,6 @@ export async function POST(request: Request) {
     return NextResponse.json(user);
   } catch (error) {
     console.error('REGISTRATION_ERROR', error);
-    return new NextResponse('Internal Server Error', { status: 500 });
+    return NextResponse.json({ message: 'Internal server error. Please try again.' }, { status: 500 });
   }
 }

@@ -55,6 +55,11 @@ export function LoginForm() {
         <form onSubmit={form.onSubmit(handleSubmit)}>
           <TextInput label="Email" placeholder="you@example.com" required autoComplete="username" {...form.getInputProps('email')} />
           <PasswordInput label="Password" placeholder="Your password" required mt="md" autoComplete="current-password" {...form.getInputProps('password')} />
+          <Text size="sm" ta="right" mt={4}>
+            <Anchor size="sm" component="button" onClick={() => router.push('/forgot-password')}>
+              Forgot password?
+            </Anchor>
+          </Text>
           {error && <Text c="red" size="sm" ta="center" mt="md">{error}</Text>}
           <Button fullWidth mt="xl" type="submit">
             Sign in
