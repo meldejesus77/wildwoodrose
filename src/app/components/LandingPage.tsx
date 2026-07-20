@@ -13,21 +13,21 @@ const TesseractCanvas = dynamic(() => import('./TesseractCanvas'), {
 const features = [
   {
     icon: Layers,
-    title: 'Higher Dimensions',
+    title: 'Budget & Finance',
     description:
-      'Visualize real-time 4D geometry with WebGL. Watch a tesseract rotate through axes that don\'t exist in our 3D world.',
+      'Plaid-connected budget tracker with AI-powered transaction categorization and real-time spending insights.',
   },
   {
     icon: BookOpen,
-    title: 'Interactive Learning',
+    title: 'Spanish Learning',
     description:
-      'Master Spanish verb conjugations through smart flashcards. Spaced repetition keeps vocabulary fresh and retention high.',
+      'Master verb conjugations through smart flashcards. Spaced repetition keeps vocabulary fresh and retention high.',
   },
   {
     icon: Shield,
-    title: 'Secure by Default',
+    title: 'Household Tools',
     description:
-      'Protected routes with NextAuth.js, Prisma ORM, and bcrypt hashing. Your data stays yours.',
+      'Schedule, retirement planning, todo lists, and packing tools — everything the family needs in one place.',
   },
 ];
 
@@ -73,14 +73,13 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
             style={{ backgroundColor: '#00e5ff', transform: 'rotate(12deg)' }}
           />
           <span className="font-semibold text-base tracking-tight" style={{ color: '#F0F0F0' }}>
-            Playground
+            Wildwoodrose
           </span>
         </div>
 
         {/* Links */}
         <div className="hidden md:flex items-center gap-8 text-sm" style={{ color: 'rgba(240,240,240,0.5)' }}>
-          <a href="#features" className="hover:text-white transition-colors duration-200">Features</a>
-          <a href="#about" className="hover:text-white transition-colors duration-200">About</a>
+          <a href="#apps" className="hover:text-white transition-colors duration-200">Apps</a>
         </div>
 
         {/* CTA */}
@@ -138,27 +137,11 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
 
         {/* Hero text */}
         <div className="relative z-10 px-6 md:px-16 max-w-2xl pt-24 pb-16">
-          {/* Badge */}
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs mb-8"
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              color: 'rgba(240,240,240,0.45)',
-            }}
-          >
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ backgroundColor: '#00e5ff', animation: 'pulse 2s infinite' }}
-            />
-            Next.js 15 · TypeScript · WebGL
-          </div>
-
           <h1
             className="text-5xl md:text-7xl font-bold tracking-tight leading-[1.05] mb-6"
             style={{ color: '#F0F0F0' }}
           >
-            Explore the{' '}
+            Your family{' '}
             <span
               style={{
                 backgroundImage: 'linear-gradient(135deg, #00e5ff 0%, #3b82f6 100%)',
@@ -167,39 +150,39 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
                 backgroundClip: 'text',
               }}
             >
-              Fourth
+              hub
             </span>
-            <br />
-            Dimension
           </h1>
 
           <p
             className="text-lg md:text-xl leading-relaxed mb-10"
             style={{ color: 'rgba(240,240,240,0.45)', maxWidth: '38rem' }}
           >
-            A modern web playground where 4D geometry comes alive. Interactive language tools,
-            real-time rendering, and secure authentication — all in one place.
+            Budget tracking, Spanish learning, household schedules, and retirement planning —
+            all your tools in one place.
           </p>
 
           <div className="flex items-center gap-4 flex-wrap">
             <Link
-              href={isLoggedIn ? '/dashboard' : '/register'}
+              href={isLoggedIn ? '/dashboard' : '/login'}
               className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold text-sm transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
               style={{ backgroundColor: '#00e5ff', color: '#050505' }}
             >
-              Get Started
+              {isLoggedIn ? 'Go to Dashboard' : 'Sign In'}
               <ArrowRight size={15} />
             </Link>
-            <Link
-              href="/spanish"
-              className="px-6 py-3 rounded-lg text-sm font-medium transition-all duration-200 hover:text-white"
-              style={{
-                border: '1px solid rgba(255,255,255,0.1)',
-                color: 'rgba(240,240,240,0.6)',
-              }}
-            >
-              Try Demo
-            </Link>
+            {!isLoggedIn && (
+              <Link
+                href="/register"
+                className="px-6 py-3 rounded-lg text-sm font-medium transition-all duration-200 hover:text-white"
+                style={{
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  color: 'rgba(240,240,240,0.6)',
+                }}
+              >
+                Create Account
+              </Link>
+            )}
           </div>
         </div>
 
@@ -214,13 +197,13 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
       </section>
 
       {/* ── Features ── */}
-      <section id="features" className="px-6 py-32 max-w-6xl mx-auto">
+      <section id="apps" className="px-6 py-32 max-w-6xl mx-auto">
         <div className="text-center mb-20">
           <h2 className="text-3xl md:text-4xl font-bold mb-4" style={{ color: '#F0F0F0' }}>
-            Built for the modern web
+            What&apos;s inside
           </h2>
           <p style={{ color: 'rgba(240,240,240,0.35)', maxWidth: '36rem', margin: '0 auto' }}>
-            Every feature crafted with performance and developer experience in mind.
+            Sign in to access all your tools.
           </p>
         </div>
 
@@ -269,26 +252,21 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
             <Zap size={20} style={{ color: '#00e5ff' }} />
           </div>
           <h2 className="text-3xl md:text-4xl font-bold mb-5" style={{ color: '#F0F0F0' }}>
-            Ready to dive in?
+            {isLoggedIn ? 'Ready to go' : 'Get started'}
           </h2>
           <p className="mb-10" style={{ color: 'rgba(240,240,240,0.38)' }}>
-            Create an account to unlock everything, or start exploring the demo without signing up.
+            {isLoggedIn
+              ? 'Head to your dashboard to access all your apps.'
+              : 'Sign in or create an account to access all your tools.'}
           </p>
           <div className="flex items-center justify-center gap-4 flex-wrap">
             <Link
-              href={isLoggedIn ? '/dashboard' : '/register'}
+              href={isLoggedIn ? '/dashboard' : '/login'}
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl font-semibold text-base transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
               style={{ backgroundColor: '#00e5ff', color: '#050505' }}
             >
-              {isLoggedIn ? 'Go to Dashboard' : 'Create Account'}
+              {isLoggedIn ? 'Go to Dashboard' : 'Sign In'}
               <ArrowRight size={17} />
-            </Link>
-            <Link
-              href="/spanish"
-              className="px-7 py-3.5 rounded-xl font-medium text-base transition-all duration-200 hover:text-white"
-              style={{ border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(240,240,240,0.5)' }}
-            >
-              Explore Demo
             </Link>
           </div>
         </div>
@@ -299,7 +277,7 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
         className="px-6 py-7 flex items-center justify-between text-xs"
         style={{ borderTop: '1px solid rgba(255,255,255,0.05)', color: 'rgba(240,240,240,0.18)' }}
       >
-        <span>© 2026 Playground</span>
+        <span>© 2026 Wildwoodrose</span>
         <span>Built with Next.js & Three.js</span>
       </footer>
     </div>

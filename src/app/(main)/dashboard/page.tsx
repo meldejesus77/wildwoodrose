@@ -1,14 +1,9 @@
-import { DashboardNav } from '@/app/components/DashboardNav'; // Import the new DashboardNav
+import { auth } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+import DashboardClient from './DashboardClient';
 
-
-export default function DashboardPage() {
-  return (
-    <div>
-            <DashboardNav /> {/* Add the navbar at the top */}
-
-      <h1>Dashboard</h1>
-      <p>Welcome to your dashboard!</p>
-      {/* Add dashboard components and content here */}
-    </div>
-  );
+export default async function DashboardPage() {
+  const session = await auth();
+  if (!session) redirect('/login');
+  return <DashboardClient userName={session.user?.name ?? ''} />;
 }
