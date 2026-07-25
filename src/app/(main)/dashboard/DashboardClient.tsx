@@ -20,6 +20,13 @@ const apps = [
     status: 'active',
   },
   {
+    name: 'Todo',
+    description: 'Weekly todo list with tags and sub-tasks.',
+    href: 'https://household.wildwoodrose.org/todo',
+    external: true,
+    status: 'active',
+  },
+  {
     name: 'Household Tools',
     description: 'Schedule, packing, budget, retirement planner, and todo lists.',
     href: 'https://household.wildwoodrose.org',
