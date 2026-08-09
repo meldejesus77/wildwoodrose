@@ -8,24 +8,39 @@ on:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v3
-    
-    - name: Use Node.js 20.x
-      uses: actions/setup-node@v3
-      with:
-        node-version: '20.x'
-        cache: 'yarn'
+      - uses: actions/checkout@v3
 
-    - name: Install dependencies
-      run: yarn install --frozen-lockfile
+      - name: Use Node.js 20.x
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20.x'
+          cache: 'yarn'
 
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
 
-    - name: Build Next.js app
-      run: yarn build
+      - name: Build Next.js app
+        run: yarn build
 
-    - name: Run tests
-      run: yarn test
+      - name: Run tests
+        run: yarn test
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_KEY }}
+          script: |
+            cd ~/nextjs-playground
+            git pull origin main
+            yarn install --frozen-lockfile
+            yarn build
+            pm2 restart woodrose
