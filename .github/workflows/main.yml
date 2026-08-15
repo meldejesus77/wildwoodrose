@@ -27,20 +27,5 @@ jobs:
       - name: Run tests
         run: yarn test
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    steps:
-      - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_KEY }}
-          script: |
-            cd ~/nextjs-playground
-            git pull origin main
-            yarn install --frozen-lockfile
-            yarn build
-            pm2 restart woodrose
+  # Deploy is handled by AWS Amplify (App ID: d1hxa7ch59auwu) on push to main.
+  # EC2 deploy removed 2026-08-15 — wildwoodrose.org was migrated to Amplify on 2026-07-19.
