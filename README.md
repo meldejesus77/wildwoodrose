@@ -1,46 +1,43 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# wildwoodrose-web
 
-## Getting Started
+Source for [wildwoodrose.org](https://wildwoodrose.org) — a small family dashboard hub with authenticated access to a set of internal apps.
 
-First, run the development server:
+Signed-in users land on a dashboard that links out to:
+
+- **Household** — trip packing, lists, a shared calendar, and other family tools ([household.wildwoodrose.org](https://household.wildwoodrose.org))
+- **Budget** — a Plaid-backed transaction tracker at [budget.wildwoodrose.org](https://budget.wildwoodrose.org)
+- **Spanish** — an in-app verb-conjugation practice tool
+- **Music** — a small flashcard/reference area
+
+The public landing page uses a Three.js tesseract animation and a short pitch; everything past `/login` is gated.
+
+## Stack
+
+- Next.js 15 (App Router) + React 18 + TypeScript
+- NextAuth v5 (credentials provider, bcrypt-hashed passwords)
+- Prisma 6 over PostgreSQL
+- Mantine 7 + Tailwind CSS
+- Three.js for the landing hero
+- Jest + Testing Library
+
+## Local development
 
 ```bash
+cp .env.example .env         # fill in DATABASE_URL, AUTH_SECRET, DB_PASSWORD
+docker compose up -d db      # local Postgres
+npx prisma migrate deploy
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deployment
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+`main` auto-deploys to AWS Amplify. There are no manual deploy steps.
 
-## Learn More
+## Tests
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
-
-## Next steps
-
-[x] - added mantine ui
-[x] - add tailwind: 
-[ ] - fix types
-[ ] - clean up architecture. 
-[ ] - hints always show -ir // should show correct
-[ ] - irregulars? 
-  
+```bash
+npm test
+```
