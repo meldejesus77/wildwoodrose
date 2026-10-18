@@ -24,7 +24,6 @@ export function DashboardNav() {
   // Define the specific links for the dashboard
   const dashboardLinks = [
     { href: '/', label: 'Home' }, // Link back to the landing page
-    { href: '/music', label: 'Music' },
     { href: '/spanish', label: 'Spanish' },
     { href: '/journal', label: 'Journal', disabled: true }, // Under construction
     { href: '/finance', label: 'Finance', disabled: true }, // Under construction

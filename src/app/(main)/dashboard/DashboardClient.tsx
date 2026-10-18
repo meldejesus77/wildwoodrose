@@ -28,9 +28,9 @@ const apps = [
   },
   {
     name: 'Music',
-    description: 'Music tools.',
-    href: '/music',
-    external: false,
+    description: 'Practice sessions, tune library, and Name That Tune listening game.',
+    href: 'https://household.wildwoodrose.org/music',
+    external: true,
     status: 'active',
   },
 ];
