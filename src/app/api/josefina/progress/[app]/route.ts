@@ -5,6 +5,10 @@ export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ app: string }> };
 
+// Error class name only (e.g. PrismaClientInitializationError), never the message,
+// so a failure can be diagnosed from the browser without exposing details.
+const errorKind = (err: unknown) => (err instanceof Error ? err.constructor.name : 'Unknown');
+
 // Open for now (no login): Jo is the only user. To require sign-in again, check
 // `await auth()` from '@/lib/auth' here and return 401 when there's no session.
 async function checkRequest(params: Params['params']) {
@@ -22,7 +26,7 @@ export async function GET(_req: Request, { params }: Params) {
     return NextResponse.json({ data: row?.data ?? null, updatedAt: row?.updatedAt ?? null });
   } catch (err) {
     console.error('josefina progress GET failed', err);
-    return NextResponse.json({ error: 'Could not load progress' }, { status: 500 });
+    return NextResponse.json({ error: 'Could not load progress', kind: errorKind(err) }, { status: 500 });
   }
 }
 
@@ -47,6 +51,6 @@ export async function PUT(req: Request, { params }: Params) {
     return NextResponse.json({ ok: true, updatedAt });
   } catch (err) {
     console.error('josefina progress PUT failed', err);
-    return NextResponse.json({ error: 'Could not save progress' }, { status: 500 });
+    return NextResponse.json({ error: 'Could not save progress', kind: errorKind(err) }, { status: 500 });
   }
 }
