@@ -28,7 +28,7 @@ Jo's section. Open for now, with no login (Jo is the only user). To require sign
 
 - `src/app/(main)/josefina/page.tsx` — her home page; one tile per game.
 - `public/josefina/spelling-bee/index.html` — the Spelling Bee Quest, a self-contained page.
-  `next.config.mjs` rewrites `/josefina/spelling-bee` to it.
+  `/josefina/spelling-bee` redirects to it (a rewrite to a static file 404s on Amplify).
 - `public/josefina/spelling-bee/lists.js` — the word lists. **To add a new list, add one
   entry there** (instructions at the top of the file). No code or database change is needed.
 - Progress is saved per app in the `JosefinaProgress` table (one JSONB row per app, e.g.

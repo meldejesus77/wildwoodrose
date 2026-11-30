@@ -1,10 +1,10 @@
 export const metadata = { title: 'Josefina' };
 
 // Jo's learning apps. Add a tile here when a new app is added under
-// public/josefina/<app>/ (plus a rewrite in next.config.mjs).
+// public/josefina/<app>/index.html (link straight to the index.html).
 const apps = [
   {
-    href: '/josefina/spelling-bee',
+    href: '/josefina/spelling-bee/index.html',
     emoji: '🐝',
     title: 'Spelling Bee Quest',
     description: 'Travel the map, earn honey and get ready for the spelling bee!',
