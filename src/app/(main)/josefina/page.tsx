@@ -1,6 +1,3 @@
-import { auth } from '@/lib/auth';
-import { redirect } from 'next/navigation';
-
 export const metadata = { title: 'Josefina' };
 
 // Jo's learning apps. Add a tile here when a new app is added under
@@ -16,10 +13,7 @@ const apps = [
   },
 ];
 
-export default async function JosefinaPage() {
-  const session = await auth();
-  if (!session) redirect('/login?callbackUrl=/josefina');
-
+export default function JosefinaPage() {
   return (
     <main
       style={{

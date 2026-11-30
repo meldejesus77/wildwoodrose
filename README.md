@@ -23,7 +23,8 @@ The public landing page uses a Three.js tesseract animation and a short pitch; e
 
 ## Josefina (`/josefina`)
 
-Jo's section. Requires sign-in (see `src/auth.config.ts`).
+Jo's section. Open for now, with no login (Jo is the only user). To require sign-in later, add
+`/josefina` back to `protectedPrefixes` in `src/auth.config.ts` and check `auth()` in the progress API.
 
 - `src/app/(main)/josefina/page.tsx` — her home page; one tile per game.
 - `public/josefina/spelling-bee/index.html` — the Spelling Bee Quest, a self-contained page.

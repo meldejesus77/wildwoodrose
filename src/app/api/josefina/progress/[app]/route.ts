@@ -1,15 +1,13 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
 import { APP_ID, MAX_PROGRESS_BYTES, getProgress, saveProgress } from '@/lib/josefina';
 
 export const dynamic = 'force-dynamic';
 
 type Params = { params: Promise<{ app: string }> };
 
-// Only signed-in family members can read or change Jo's progress.
+// Open for now (no login): Jo is the only user. To require sign-in again, check
+// `await auth()` from '@/lib/auth' here and return 401 when there's no session.
 async function checkRequest(params: Params['params']) {
-  const session = await auth();
-  if (!session?.user) return { error: NextResponse.json({ error: 'Not signed in' }, { status: 401 }) };
   const { app } = await params;
   if (!APP_ID.test(app)) return { error: NextResponse.json({ error: 'Unknown app' }, { status: 400 }) };
   return { app };
