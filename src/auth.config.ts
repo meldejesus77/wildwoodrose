@@ -11,7 +11,8 @@ export const authConfig = {
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;
-      const isOnProtectedPage = nextUrl.pathname.startsWith('/spanish');
+      const protectedPrefixes = ['/spanish', '/josefina'];
+      const isOnProtectedPage = protectedPrefixes.some((p) => nextUrl.pathname.startsWith(p));
       if (isOnProtectedPage) {
         return isLoggedIn;
       }

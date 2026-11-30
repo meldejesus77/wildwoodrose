@@ -27,6 +27,13 @@ const apps = [
     status: 'active',
   },
   {
+    name: 'Josefina',
+    description: 'Jo’s learning games — starting with the Spelling Bee Quest.',
+    href: '/josefina',
+    external: false,
+    status: 'active',
+  },
+  {
     name: 'Music',
     description: 'Practice sessions, tune library, and Name That Tune listening game.',
     href: 'https://household.wildwoodrose.org/music',

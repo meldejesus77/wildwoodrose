@@ -34,8 +34,17 @@ export function LoginForm() {
     if (result?.error) {
       setError('Invalid email or password. Please try again.');
     } else if (result?.ok) {
-      // On successful login, redirect to the dashboard
-      router.push('/dashboard');
+      // Go back to the page that asked for a login (e.g. /josefina), else the dashboard.
+      // Only same-site paths are allowed.
+      const next = new URLSearchParams(window.location.search).get('callbackUrl') ?? '';
+      let target = '/dashboard';
+      if (next) try {
+        const url = new URL(next, window.location.origin);
+        if (url.origin === window.location.origin && url.pathname !== '/login') target = url.pathname + url.search;
+      } catch {}
+      // Josefina's games are static pages, so they need a full page load.
+      if (target.startsWith('/josefina')) window.location.assign(target);
+      else router.push(target);
     }
   };
 

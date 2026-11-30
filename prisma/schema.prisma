@@ -52,3 +52,14 @@ model VerificationToken {
 
   @@unique([identifier, token])
 }
+
+// Josefina's learning apps. One row per app (e.g. "spelling-bee"), holding that
+// app's whole progress blob. New apps or word lists need no schema change.
+// NOTE: this database is shared with the household app, whose schema does not
+// list this table. Never run `prisma db push` from either app against prod;
+// use `prisma migrate deploy` here (the API also creates the table if missing).
+model JosefinaProgress {
+  app       String   @id
+  data      Json
+  updatedAt DateTime @updatedAt
+}
