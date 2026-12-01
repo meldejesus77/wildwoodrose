@@ -12,6 +12,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Missing name, email, or password' }, { status: 400 });
     }
 
+    if (typeof password !== 'string' || password.length < 8) {
+      return NextResponse.json({ message: 'Password must be at least 8 characters' }, { status: 400 });
+    }
+
     const exist = await prisma.user.findUnique({
       where: {
         email: email,
