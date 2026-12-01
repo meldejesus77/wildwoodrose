@@ -7,7 +7,7 @@ declare global {
 }
 
 // Create a new Prisma client instance, or use the existing one if it's already on the global object.
-const client = globalThis.prisma || new PrismaClient();
+const client = globalThis.prisma ?? new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
 if (process.env.NODE_ENV !== 'production') globalThis.prisma = client;
 
 export default client;
