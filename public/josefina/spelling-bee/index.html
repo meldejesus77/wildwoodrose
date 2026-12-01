@@ -160,7 +160,10 @@ body.has-mic .nomic{display:none}
 const parse = (arr, world) => arr.map(s => { const [w,c,d,se,t] = s.split('|'); return {w,c,d,s:se,t,world}; });
 const LISTS = window.SPELLING_LISTS || [];
 const WORLDS = {};
-LISTS.forEach(l => { WORLDS[l.id] = {name:l.name, emoji:l.emoji, grade:l.grade, theme:l.theme, list:parse(l.words, l.id), names:l.levelNames || []}; });
+LISTS.forEach(l => { WORLDS[l.id] = {name:l.name, emoji:l.emoji, grade:l.grade, theme:l.theme, side:!!l.side, list:parse(l.words, l.id), names:l.levelNames || []}; });
+const SIDES = Object.keys(WORLDS).filter(k => WORLDS[k].side);
+// Practice-style rounds: no hearts, no stars, can be played over and over.
+const PRACTICE = ['fixit','practice','mix'];
 const WORDS = Object.values(WORLDS).flatMap(W => W.list);
 const FIRST = LISTS.length ? LISTS[0].id : '';
 const SAY = {lead:'leed'};
@@ -217,7 +220,9 @@ const API = '/api/josefina/progress/spelling-bee';
 const defaults = () => ({levels:{}, list:FIRST, method:'type', honey:0, owned:['none'], wearing:'none', stars:{}, badges:[], streak:0, last:'', bestCombo:0, beeDate:'', muted:false, log:{}, chest:{}, weeks:{}, months:{}, weekTarget:15, reward:'Locopop visit', savedAt:0});
 let S = defaults();
 try { const raw = localStorage.getItem(KEY); if (raw) Object.assign(S, JSON.parse(raw)); } catch(e) {}
-function normalize(){ if (!WORLDS[S.list]) S.list = FIRST; }
+function normalize(){ if (!WORLDS[S.list]) S.list = FIRST; if (!WORLDS[S.main] || WORLDS[S.main].side) S.main = WORLDS[S.list].side ? FIRST : S.list; }
+// The main journey (Meadow/Forest) the player came from, even while on a side trail.
+const mainWorld = () => WORLDS[S.list] && !WORLDS[S.list].side ? S.list : (WORLDS[S.main] ? S.main : FIRST);
 normalize();
 // Progress lives in the family Neon database (via the API) and is cached on this device.
 const sync = {state:'loading', last:null, timer:null, dirty:false};
@@ -514,7 +519,7 @@ function goalsCard(){
 }
 function renderGoals(){
   const t = today(), done = S.log[t] || [], wk = curWeek(), cells = weekCells(wk), mk = curMonth(), tr = monthTrophies(mk), d = beeDays();
-  const nodes = nodesOf(S.list), left = nodes.filter(n => !S.stars[n.id]).length;
+  const MW = mainWorld(), nodes = nodesOf(MW), left = nodes.filter(n => !S.stars[n.id]).length;
   const DN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   app.innerHTML = `<div class="top">${back()}<span>${hudPills()}</span></div>
   <div class="card"><h2>Today</h2>
@@ -531,7 +536,17 @@ function renderGoals(){
     <div class="slots">${weeksOfMonth(mk).map((w,k) => `<div class="slot ${S.weeks[w]?'won':''} ${w===wk?'now':''}"><span>${S.weeks[w] ? '🏆' : w===wk ? '🐝' : ''}</span>Week ${k+1}</div>`).join('')}</div>
     <div class="prize">🌟 <b>Champion prize:</b> the ✨ Golden sparkle outfit + 300 🍯${S.reward ? `<br>🎉 <b>Plus a real prize:</b> ${esc(S.reward)}` : ''}</div>
     <p class="center" style="text-align:center;font-weight:700;margin:10px 0 0">${S.months[mk] ? `🌟 You’re the ${monthName(mk)} Champion!` : `${Math.min(tr,MONTH_TARGET)} of ${MONTH_TARGET} trophies`}</p></div>
-  ${d !== null && d > 0 && left ? `<div class="card"><b>🗓️ ${d} day${d===1?'':'s'} until the Spelling Bee</b><p class="small" style="text-align:left">${left} stop${left===1?'':'s'} left in the ${WORLDS[S.list].name}. About <b>${Math.ceil(left/d)} a day</b> finishes it in time.</p></div>` : ''}`;
+  ${d !== null && d > 0 && left ? `<div class="card"><b>🗓️ ${d} day${d===1?'':'s'} until the Spelling Bee</b><p class="small" style="text-align:left">${left} stop${left===1?'':'s'} left in the ${WORLDS[MW].name}. About <b>${Math.ceil(left/d)} a day</b> finishes it in time.</p></div>` : ''}`;
+}
+function trailStars(k){ const ns = nodesOf(k); return {done: ns.filter(n => S.stars[n.id]).length, total: ns.length, stars: ns.reduce((a,n) => a + (S.stars[n.id] || 0), 0)}; }
+function sideCards(){
+  return SIDES.map(k => { const T = WORLDS[k], t = trailStars(k);
+    return `<button class="goalcard" data-a="world" data-v="${k}"><div class="gc-row"><b>${T.emoji} Side trail: ${esc(T.name)}</b><em>${t.done} of ${t.total} stops</em></div>
+      <div class="gc-more">${T.list.length} extra words · ${t.stars ? '⭐ ' + t.stars + ' stars · ' : ''}Take the side trail →</div></button>`; }).join('');
+}
+function backCard(){ const M = WORLDS[mainWorld()];
+  return `<button class="goalcard" data-a="world" data-v="${mainWorld()}"><div class="gc-row"><b>← Back to the ${M.emoji} ${esc(M.name)}</b></div>
+    <div class="gc-more">Your ${esc(M.name)} journey is saved right where you left it.</div></button>`;
 }
 function renderMap(){
   const nodes = nodesOf(S.list), W = WORLDS[S.list];
@@ -544,7 +559,8 @@ function renderMap(){
     <button class="icon" data-a="go" data-v="badges" title="Badges">🏅</button>
     <button class="icon" data-a="go" data-v="grown" title="Grown-ups">⚙️</button></div>
   <h1>${avatar(40)} Spelling Bee Quest</h1>
-  <div class="seg" style="flex-wrap:wrap">${Object.keys(WORLDS).map(k => `<button data-a="world" data-v="${k}" class="${S.list===k?'on':''}">${WORLDS[k].emoji} ${WORLDS[k].name} <small>(${WORLDS[k].grade})</small></button>`).join('')}</div>
+  <div class="seg" style="flex-wrap:wrap">${Object.keys(WORLDS).filter(k => !WORLDS[k].side).map(k => `<button data-a="world" data-v="${k}" class="${S.list===k?'on':''}">${WORLDS[k].emoji} ${WORLDS[k].name} <small>(${WORLDS[k].grade})</small></button>`).join('')}</div>
+  ${W.side ? backCard() : sideCards()}
   ${goalsCard()}
   <p class="small">${W.emoji} ${doneN} of ${nodes.length} stops finished</p>
   <div class="map">${nodes.map((n,i) => {
@@ -559,7 +575,11 @@ function renderMap(){
   <div class="extras">
     <button data-a="match"><span>🧩</span>Warm-up game</button>
     <button data-a="fixit"><span>🔧</span>Fix-it Garden</button>
-    <button data-a="go" data-v="words"><span>📋</span>My words</button></div>`;
+    <button data-a="go" data-v="words"><span>📋</span>My words</button></div>
+  ${W.side ? `<div class="extras">
+    <button data-a="practice"><span>🔁</span>Practice all ${W.list.length}</button>
+    <button data-a="mix"><span>🔀</span>Mix it up</button></div>
+    <p class="small">Practice rounds can be played again and again. They don’t change your stars.</p>` : ''}`;
   const h = document.getElementById('here'); if (h) setTimeout(() => h.scrollIntoView({block:'center'}), 30);
 }
 
@@ -614,7 +634,7 @@ function answerArea(){
      <button class="go" data-a="check">Check ✓</button>`;
 }
 function gameHead(){
-  const hearts = G.type === 'fixit' ? '' : `<span class="pill">${'❤️'.repeat(Math.max(G.hearts,0))}${'🤍'.repeat(3-Math.max(G.hearts,0))}</span>`;
+  const hearts = PRACTICE.includes(G.type) ? '' : `<span class="pill">${'❤️'.repeat(Math.max(G.hearts,0))}${'🤍'.repeat(3-Math.max(G.hearts,0))}</span>`;
   const dots = G.reask ? `<p class="small">🔁 Try-again round</p>` : `<div class="dots">${G.queue.map((x,k) => `<i class="${G.results[x.w] || (k===G.i ? 'cur' : '')}"></i>`).join('')}</div>`;
   return `<div class="top"><button class="link" data-a="quit">← Map</button><span style="display:flex;gap:6px">${hearts}${G.combo>=2 ? `<span class="pill">🔥×${G.combo}</span>` : ''}<span class="pill">🍯 ${G.earned}</span></span></div>${dots}`;
 }
@@ -650,14 +670,15 @@ function renderPlay(){
       <button class="go purple" data-a="retry">Try again</button><button class="go soft" data-a="map">Back to the map</button></div>`;
   } else if (G.phase === 'done') {
     const st = G.stars;
-    body = `<div class="card pop"><div class="emoji">${G.type==='boss' ? '👑' : G.type==='fixit' ? '🔧' : '🏆'}</div>
-      <h2>${G.type==='boss' ? 'You beat the Queen Bee!' : G.type==='fixit' ? 'Garden fixed!' : 'Level complete!'}</h2>
+    body = `<div class="card pop"><div class="emoji">${G.type==='boss' ? '👑' : G.type==='fixit' ? '🔧' : G.type==='mix' ? '🔀' : G.type==='practice' ? '🔁' : '🏆'}</div>
+      <h2>${G.type==='boss' ? 'You beat the Queen Bee!' : G.type==='fixit' ? 'Garden fixed!' : G.type==='mix' ? 'Mix round done!' : G.type==='practice' ? 'Practice round done!' : 'Level complete!'}</h2>
       ${st ? `<div class="bigstars">${[1,2,3].map(k => `<span class="${k<=st?'':'off'}">⭐</span>`).join('')}</div>` : ''}
       <p class="small" style="font-size:18px">${G.firstRight} of ${G.count} right on the first try · <b>+${G.earned} 🍯</b></p>
-      ${st && st < 3 ? '<p class="small">Play it again any time to get 3 stars!</p>' : ''}
+      ${st && st < 3 ? `<p class="small">Redo this stop any time to get 3 stars!</p><button class="go alt" data-a="retry">🔁 Redo this stop</button>` : ''}
       ${G.won && G.won.length ? `<p class="sec" style="text-align:center">New badges!</p><div class="row3">${G.won.map(id => { const b = BADGES.find(x => x[0]===id); return `<span class="chip">${b[1]} ${b[2]}</span>`; }).join('')}</div>` : ''}
       ${missedList()}
-      ${G.type==='fixit' ? `<button class="go" data-a="fixit">Another round</button>` : `<button class="go" data-a="nextnode">Next stop →</button>`}
+      ${G.missed.length && PRACTICE.includes(G.type) ? `<button class="go alt" data-a="redomissed">🔁 Just the ${G.missed.length} I missed</button>` : ''}
+      ${PRACTICE.includes(G.type) ? `<button class="go" data-a="${G.type}">Another round</button>` : `<button class="go" data-a="nextnode">Next stop →</button>`}
       <button class="go soft" data-a="map">Back to the map</button></div>`;
   }
   app.innerHTML = gameHead() + body;
@@ -669,7 +690,7 @@ function judge(v){
   if (G.phase === 'ask') {
     if (ok) {
       S.levels[x.w] = lvl(x.w) + 1; G.combo++;
-      G.gain = G.type==='fixit' ? 5 : 10 + Math.min(G.combo-1, 5) * 2;
+      G.gain = PRACTICE.includes(G.type) ? 5 : 10 + Math.min(G.combo-1, 5) * 2;
       G.earned += G.gain; S.honey += G.gain;
       if (!G.reask) { G.firstRight++; G.results[x.w] = 'ok'; }
       if (G.combo > S.bestCombo) S.bestCombo = G.combo;
@@ -677,7 +698,7 @@ function judge(v){
       checkMastery(); G.phase = 'right'; SFX.good();
     } else {
       S.levels[x.w] = 0; G.combo = 0;
-      if (!G.reask) { G.results[x.w] = 'miss'; if (G.type !== 'fixit') G.hearts--; }
+      if (!G.reask) { G.results[x.w] = 'miss'; if (!PRACTICE.includes(G.type)) G.hearts--; }
       if (!G.missed.includes(x)) G.missed.push(x);
       G.phase = 'wrong'; SFX.bad();
     }
@@ -698,6 +719,7 @@ function finish(){
   if (G.type === 'boss' && G.hearts <= 0) { G.phase = 'lose'; markPlayed(); render(); window.scrollTo(0,0); return; }
   let bonus = 0;
   if (G.type === 'fixit') { bonus = 10; award('fixer'); G.stars = 0; goal('fix'); }
+  else if (G.type === 'practice' || G.type === 'mix') { bonus = 10; G.stars = 0; }
   else {
     G.stars = G.hearts >= 3 ? 3 : G.hearts === 2 ? 2 : 1;
     S.stars[G.node.id] = Math.max(S.stars[G.node.id] || 0, G.stars);
@@ -712,6 +734,17 @@ function finish(){
   G.phase = 'done'; render(); window.scrollTo(0,0);
   SFX.win(); confetti();
 }
+// Practice every word of the current list (side trails). Repeatable, no stars.
+function startPractice(){ startGame('practice', WORLDS[S.list].list, null); }
+// The side trail's words plus up to 5 main-journey words she has already played, shuffled together.
+function startMix(){
+  const mine = WORLDS[S.list].list, home = WORLDS[mainWorld()].list;
+  const seen = shuffle(home.filter(x => x.w in S.levels)).slice(0, 5);
+  const extra = seen.length >= 3 ? seen : shuffle(home.slice(0, 25)).slice(0, 5);
+  startGame('mix', mine.concat(extra), null);
+}
+// Replay only the words missed in the round just finished (same kind of round).
+function redoMissed(){ const ws = G.missed.slice(); startGame(G.type, ws, G.node); }
 function startFixit(){
   const list = WORLDS[S.list].list;
   let ws = list.filter(x => x.w in S.levels && lvl(x.w) < MASTER).sort((a,b) => lvl(a.w) - lvl(b.w)).slice(0, 8);
@@ -780,7 +813,7 @@ const ACT = {
   map: () => { confirmReset = false; go('map'); },
   quit: () => go('map'),
   go: b => go(b.dataset.v),
-  world: b => { S.list = b.dataset.v; save(); render(); },
+  world: b => { S.list = b.dataset.v; if (!WORLDS[S.list].side) S.main = S.list; save(); go('map'); },
   node: b => {
     const nodes = nodesOf(S.list), i = +b.dataset.v;
     if (i > 0 && !S.stars[nodes[i-1].id]) { toast('🔒 Finish the stop before this one first!'); return; }
@@ -795,7 +828,7 @@ const ACT = {
     const nodes = nodesOf(S.list), i = nodes.findIndex(n => !S.stars[n.id]);
     if (i < 0) { go('map'); return; } openNode = nodes[i]; go('intro');
   },
-  fixit: startFixit, match: startMatch,
+  fixit: startFixit, match: startMatch, practice: startPractice, mix: startMix, redomissed: redoMissed,
   dogoal: b => { const id = b.dataset.v;
     if (id === 'warm') return startMatch();
     if (id === 'fix') return startFixit();

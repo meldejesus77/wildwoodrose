@@ -134,5 +134,34 @@ window.SPELLING_LISTS = [
 "examine|ex-am-ine|to look at closely|The doctor will examine my ear.|EX + AM + INE. Don't forget the silent E.",
 "opposite|op-po-site|completely different|Hot is the opposite of cold.|OP + PO + SITE. Double P, and it ends in SITE."
     ]
+  },
+  {
+    // Side trail: a short class list she can play on its own or as a detour from the main map.
+    // side: true shows it as a side trail instead of a main world. Keep it after the main lists.
+    id: "2026-side-class-15",
+    name: "Butterfly Trail",
+    emoji: "🦋",
+    grade: "side trail",
+    theme: "meadow",
+    side: true,
+    source: "Josefina's class list (15 words)",
+    levelNames: ["Wing Way","Flutter Field","Nectar Nook"],
+    words: [
+"morning|morn-ing|the early part of the day|We eat breakfast every morning.|MORN + ING. The OR in morning sounds like the OR in corn.",
+"explore|ex-plore|to look around a place to find new things|We will explore the cave with flashlights.|EX + PLORE. It ends in ORE, like more: explore more!",
+"soared|soared|flew high up in the air|The eagle soared over the mountains.|SOAR has OA, like a boat. Not SORE (that's when something hurts)! SOAR + ED.",
+"alarm|a-larm|a loud sound that warns you or wakes you up|My alarm rings at seven o'clock.|A + LARM. There's an ARM hiding in alARM. Your arm reaches out to turn it off!",
+"target|tar-get|something you aim at|She hit the target with her arrow.|TAR + GET. Aim at the target and GET it!",
+"bargain|bar-gain|something you buy for a low price|The shoes were a bargain at the yard sale.|BAR + GAIN. You GAIN money when you find a bargain. It ends in AIN.",
+"departure|de-par-ture|the act of leaving|The train's departure is at noon.|DE + PAR + TURE. When you depart, you PART ways. It ends in TURE, like picture.",
+"money|mon-ey|coins and bills used to buy things|I saved my money in a piggy bank.|MON + EY. It ends in EY, just like honey. Money and honey!",
+"format|for-mat|the way something is arranged or set up|The story was told in a comic book format.|FOR + MAT. Two little words: FOR a MAT.",
+"cardboard|card-board|thick, stiff paper used to make boxes|We built a fort out of cardboard boxes.|Two words glued together: CARD + BOARD. BOARD has OA, like boat.",
+"darkness|dark-ness|when there is no light|The stars shine in the darkness.|DARK + NESS. Double S at the end, just like illness!",
+"adore|a-dore|to love very much|I adore my puppy.|A + DORE. It ends in ORE, like more: I adore you more!",
+"absorb|ab-sorb|to soak up|A sponge can absorb a lot of water.|AB + SORB. It has an S, not a Z: ab-S-orb.",
+"argument|ar-gu-ment|a disagreement where people talk in an upset way|My brothers had an argument about the toy.|ARGUE drops its E before MENT: argu-ment. No E in the middle!",
+"finally|fi-nal-ly|at last, after a long time|We finally got to the beach.|FINAL + LY. Two L's: one from final and one from ly."
+    ]
   }
 ];
