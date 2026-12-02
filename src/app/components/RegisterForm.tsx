@@ -18,7 +18,7 @@ export function RegisterForm() {
     },
     validate: {
       email: (value) => (/^\S+@\S+$/.test(value) ? null : 'Invalid email'),
-      password: (value) => (value.length >= 8 ? null : 'Password must be at least 8 characters'),
+      password: (value) => (value.length >= 9 ? null : 'Password must be at least 9 characters'),
     },
   });
 
@@ -79,7 +79,7 @@ export function RegisterForm() {
               label="Password"
               placeholder="Your password"
               autoComplete="new-password"
-              description="At least 8 characters"
+              description="At least 9 characters"
               {...form.getInputProps('password')}
             />
             {error && <Text c="red" size="sm" mt="xs">{error}</Text>}
