@@ -41,12 +41,19 @@ export function LoginForm() {
       // Only same-site paths are allowed.
       const next = new URLSearchParams(window.location.search).get('callbackUrl') ?? '';
       let target = '/dashboard';
+      let targetIsExternal = false;
       if (next) try {
         const url = new URL(next, window.location.origin);
-        if (url.origin === window.location.origin && url.pathname !== '/login') target = url.pathname + url.search;
+        const isWildwoodrose = url.hostname === 'wildwoodrose.org' || url.hostname.endsWith('.wildwoodrose.org');
+        if (url.origin === window.location.origin && url.pathname !== '/login') {
+          target = url.pathname + url.search;
+        } else if (isWildwoodrose) {
+          target = url.href;
+          targetIsExternal = true;
+        }
       } catch {}
-      // Josefina's games are static pages, so they need a full page load.
-      if (target.startsWith('/josefina')) window.location.assign(target);
+      // External wildwoodrose subdomain or Josefina static pages need a full page load.
+      if (targetIsExternal || target.startsWith('/josefina')) window.location.assign(target);
       else router.push(target);
     }
   };
