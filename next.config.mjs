@@ -6,6 +6,7 @@ const nextConfig = {
     DATABASE_URL: process.env.DATABASE_URL ?? '',
     AUTH_SECRET: process.env.AUTH_SECRET ?? '',
     NEXTAUTH_URL: process.env.NEXTAUTH_URL ?? '',
+    SITE_AUTH_TOKEN: process.env.SITE_AUTH_TOKEN ?? '',
     // Password reset emails (see src/lib/mailer.ts). Server-only: used in API routes.
     SMTP_HOST: process.env.SMTP_HOST ?? '',
     SMTP_PORT: process.env.SMTP_PORT ?? '',

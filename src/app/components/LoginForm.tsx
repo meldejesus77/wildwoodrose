@@ -34,6 +34,9 @@ export function LoginForm() {
     if (result?.error) {
       setError('Invalid email or password. Please try again.');
     } else if (result?.ok) {
+      // Set hh_auth on .wildwoodrose.org so household subdomain doesn't prompt again.
+      await fetch('/api/auth/set-household-cookie', { method: 'POST' });
+
       // Go back to the page that asked for a login (e.g. /josefina), else the dashboard.
       // Only same-site paths are allowed.
       const next = new URLSearchParams(window.location.search).get('callbackUrl') ?? '';
