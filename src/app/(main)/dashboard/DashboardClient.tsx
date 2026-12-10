@@ -34,6 +34,13 @@ const apps = [
     status: 'active',
   },
   {
+    name: 'Explore',
+    description: 'Tools for thinking and talking together, starting with Conversation.',
+    href: '/explore',
+    external: false,
+    status: 'active',
+  },
+  {
     name: 'Music',
     description: 'Practice sessions, tune library, and Name That Tune listening game.',
     href: 'https://household.wildwoodrose.org/music',

@@ -1,0 +1,17 @@
+{
+  "id": "/explore/conversation/",
+  "name": "Conversation · Elements Map",
+  "short_name": "Conversation",
+  "description": "Our map of conversations: Ether, Air, Fire, Water and Earth.",
+  "start_url": "/explore/conversation/index.html",
+  "scope": "/explore/conversation/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbfaf7",
+  "theme_color": "#574a8c",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

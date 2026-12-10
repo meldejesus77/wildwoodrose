@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversation · Elements Map</title>
+<meta name="description" content="Our map of conversations: Ether, Air, Fire, Water and Earth.">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141519" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Explore">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/explore/conversation/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, warm, a little ceremonial — a tool for two people talking.
+   IDEA: an alchemist's chart of the elements, with ether at the hub.
+   PICTURE: the live radial map — the working thing — with alchemical glyphs.
+   COLOUR and TYPE: four elemental colours plus ether violet on clean white / ink night; Fraunces + Figtree.
+   LAYOUT: map left, card right; stacks to map, card on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141519);--ink:light-dark(#1b1a17,#ecebe6);--mute:light-dark(#6b6860,#a4a29b);--line:light-dark(#e4e0d8,#2c2e35);--panel:light-dark(#ffffff,#1c1e24);
+--earth:#7d6230;--fire:#cf3f25;--water:#1c4f7a;--air:#3f8fbd;--ether:#574a8c;--life:#3d6b4f;--everything:#b0611f;--unsorted:#7a7770}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}
+h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 8px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header.band{padding-bottom:8px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1280px;margin:0 auto}
+header p{margin:6px 0 0;color:var(--mute);max-width:60ch}
+.home{display:inline-flex;align-items:center;min-height:36px;margin-bottom:4px;color:var(--mute);font-size:14px;text-decoration:none}.home:hover{color:var(--ink)}
+.hside{display:flex;flex-wrap:wrap;gap:4px 20px}
+details.people div.file{gap:8px}details.people .file .chip{min-height:44px}
+details.people summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:flex;align-items:center}
+details.people div{display:flex;gap:8px;flex-wrap:wrap}
+.wrap{display:grid;gap:20px;max-width:1280px;margin:0 auto;padding:0 max(4vw,16px) 120px}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}.cardp{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.mapp,.cardp{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px}
+.crumbs button{background:none;border:0;color:var(--mute);font:inherit;padding:8px 4px;min-height:36px;cursor:pointer}
+.crumbs button:last-child{color:var(--ink);font-weight:700}
+.crumbs span{color:var(--line)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.lens{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px Figtree,sans-serif;min-height:40px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.src{font-size:13px;color:var(--mute)}
+.search{position:relative;margin-left:auto;width:min(240px,100%)}
+input,textarea,select{font:16px Figtree,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+.results{position:absolute;z-index:5;left:0;right:0;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:4px;overflow:hidden}
+.results button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;font:15px Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}
+.results button:hover{background:var(--bg)}
+.fig{position:relative;min-height:470px;margin-top:8px}
+@media(max-width:600px){.fig{min-height:370px}}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+svg .node{cursor:pointer}svg .node:hover circle.b{filter:brightness(1.12)}
+svg .lbl{font:600 13px Figtree,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+svg .spoke{stroke:var(--line);stroke-width:1.5}svg .orbit{fill:none;stroke:var(--line);stroke-dasharray:3 6}
+svg .half{font:600 15px Fraunces,Georgia,serif;fill:var(--mute);letter-spacing:.02em}svg .done{fill:none;stroke:var(--ink);stroke-width:2}
+.legend{font-size:13px;color:var(--mute);margin:4px 0 0}
+.tag{display:inline-flex;gap:8px;align-items:center;font:700 13px Figtree,sans-serif;color:var(--c)}
+.tag i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.ttl{font:600 clamp(26px,3.4vw,34px)/1.1 Fraunces,Georgia,serif;border:0;background:none;padding:4px 0;border-bottom:1px dashed transparent;border-radius:0}
+.ttl:hover:not([readonly]),.ttl:focus{border-bottom-color:var(--line)}
+.def{margin:6px 0 0;color:var(--mute)}
+ol.qs,ul.wheel{margin:0;padding-left:20px}ol.qs li,ul.wheel li{margin:6px 0}
+ul.wheel{list-style:none;padding:0}ul.wheel li{display:flex;gap:10px;align-items:baseline}
+ul.wheel b{flex:none;font-size:13px;width:44px;color:var(--c)}
+.facets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.facets label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toggle{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+.toggle input{width:22px;height:22px;min-height:0;accent-color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.lk{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lk button{background:none;border:0;color:var(--ink);font:600 14px Figtree,sans-serif;padding:8px 10px;min-height:40px;cursor:pointer}
+.lk button+button{color:var(--mute);border-left:1px solid var(--line)}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:10px 18px;font:700 15px Figtree,sans-serif;min-height:44px;cursor:pointer;flex:none}
+.btn.ghost{background:none;color:var(--fire);border:1px solid var(--line)}
+.bars div{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bars span{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bars em{display:block;height:100%;background:var(--c)}
+.bars small{text-align:right;color:var(--mute);white-space:nowrap}
+.helper{background:var(--bg);border-radius:12px;padding:4px 14px 12px}.helper p{margin:10px 0 8px;font-weight:600}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.save{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,120px);transition:transform .25s;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0004;z-index:10;max-width:calc(100% - 24px);font-size:14px}
+.save.show{transform:translate(-50%,0)}
+.save .btn{background:var(--bg);color:var(--ink)}.save:not(:has(.btn:not([hidden]))){padding-right:16px}
+.blocked{max-width:560px;margin:10vh auto;padding:0 20px;text-align:center}.blocked p{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.save{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div>
+    <a class="home" href="/explore">‹ Explore</a>
+    <h1>Elements Map II</h1>
+    <p>Ether at the center. <b>Below</b>: Earth and Water, what you tend and who you relate to. <b>Above</b>: Air and Fire, what you take in and what you make.</p>
+  </div>
+  <div class="hside">
+    <details class="people"><summary>Who's talking</summary><div><input id="n0" aria-label="First person"><input id="n1" aria-label="Second person"></div></details>
+    <details class="people"><summary>Map file</summary><div class="file"><button class="chip" id="exportBtn">Export JSON</button><button class="chip" id="importBtn">Import JSON</button><input type="file" id="importFile" accept="application/json,.json" hidden></div></details>
+  </div>
+</header>
+<main class="wrap">
+  <section class="mapp" aria-label="Map">
+    <nav class="crumbs" id="crumbs"></nav>
+    <div class="tools">
+      <div class="lens" id="lens"></div>
+      <div class="search"><input id="q" placeholder="Find a topic" aria-label="Find a topic" autocomplete="off"><div class="results" id="res" hidden></div></div>
+    </div>
+    <div class="fig"><svg id="map" role="img" aria-label="Topic map"></svg></div>
+    <p class="legend">A ring around a topic = talked about. A number = topics inside it.</p>
+  </section>
+  <aside class="cardp" id="card" aria-live="polite"></aside>
+</main>
+<div class="save" id="save" role="status"><span id="saveMsg">Connecting…</span><button class="btn" id="saveBtn" hidden>Try again</button></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ELS=['earth','water','air','fire'];
+const FIXED=['ether',...ELS];
+const ELNAME={ether:'Ether',life:'Life',everything:'Everything',unsorted:'Unsorted',fire:'Fire',air:'Air',water:'Water',earth:'Earth'};
+const INFO={
+ ether:['The space that holds the rest: meaning, purpose, the why. Below are Earth and Water: what you tend and who you relate to. Above are Air and Fire: what you take in and what you make. As above, so below.',['What matters most to you right now?','What do you think we are for, together?','What would you regret not doing?','Where do you feel part of something bigger?','What has this season of life taught you?','What do you hope is true?']],
+ earth:['Upkeep: the practical things you keep running.',['What needs tending at home?','How is work treating you?','What money decision is coming up for us?','What does the family need this month?','What would make the week run easier?','What are we putting off?']],
+ fire:['What you are invested in making. Each project draws on a subject in Air without moving it.',['What are you making right now?','What is the hardest part of it?','What would you make if no one ever saw it?','When did you last lose track of time making something?','What has stalled, and why?','What do you want to start?']],
+ water:['Beings you relate to as a “you”: rings from Self out to God.',['How are we, really?','Who have you felt close to lately?','Who has been on your mind?','How are you treating yourself?','Where have you felt grace, or distance?','What needs saying?']],
+ air:['Taking things in: every subject you can read, watch or study, in seven families.',['What have you read or seen that stuck with you?','What changed your mind lately?','What should we watch together?','What news is weighing on you?','What do you want to learn about next?','Which artist would you like to know more about?']]};
+const WHEEL={fire:x=>`What could you make from, or around, ${x}?`,water:x=>`How do you feel about ${x}, and who shares it with you?`,air:x=>`What have you read, seen or heard that feeds ${x}?`,earth:x=>`What does ${x} need from your practical life: time, space, money?`,ether:x=>`Why does ${x} matter to you at all?`};
+const FACETS=[['core','What it is','a painting, a habit, a person'],['mat','Made of','oil, words, film'],['theme','Theme','loneliness, change'],['place','Where','France, our kitchen'],['time','When','1870s, this year']];
+const LENSSRC={Movements:'from genre lists','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'from bookstore and film genres',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
+const HELP=[['Do we relate to it as a “you”?','water'],['Are we making it?','fire'],['Are we maintaining or managing it?','earth'],['Are we studying or taking it in?','air'],['Is it about meaning, or why?','ether']];
+const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> Twins, like Family in Earth and in Water, only when you both agree.','<b>Lenses are questions, not places.</b> Asking how you feel about Work doesn’t move it to Water.','<b>Water’s list is closed:</b> Self to God, plus anything you both add. Everything else gets water only as a question.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A Fire project draws on a subject; it doesn’t move it.</b> Geology stays in Air; your geology photo series lives in Fire and links to it.','<b>Make a new category only when three topics need it.</b>'];
+
+function seed(){
+ const N={};let c=0;
+ const add=(parent,label,o={})=>{const id=o.id||('s'+(c++));N[id]={id,parent,label,el:FIXED.includes(id)?id:N[parent].el,note:o.note||'',f:o.f||{},links:[],by:'',talked:false};if(o.lens)N[id].lens=o.lens;if(o.refL)N[id].refL=o.refL;
+  if(o.lk){N[id].lenses=Object.keys(o.lk);N[id].lensSel=N[id].lenses[0];for(const L in o.lk)o.lk[L].forEach(x=>item(id,x,L))}return id};
+ const item=(p,x,lens)=>{if(typeof x==='string')return add(p,x,lens?{lens}:{});const o=Object.assign({},x[2]||{});if(lens)o.lens=lens;const id=add(p,x[0],o);if(x[1])x[1].forEach(y=>item(id,y));return id};
+ const find=(l,el)=>Object.values(N).find(n=>n.label===l&&(!el||n.el===el)).id;
+ const link=(a,b)=>{N[a].links.push(b);N[b].links.push(a)};
+ add(null,'Ether',{id:'ether'});['air','fire','water','earth'].forEach(e=>add('ether',ELNAME[e],{id:e}));
+ ['Purpose','Values','Faith & the sacred'].forEach(l=>add('ether',l));item('ether',['Big questions',['What happens after death?','Is there free will?','Why is there something rather than nothing?','What makes a life good?','Is there a God, and what is God like?']]);
+ ['Home','Work','Family','Money','Health'].forEach(l=>add('earth',l));
+ ['Self','Partner','Family','Friends','Coworkers','Acquaintances','Strangers','Foreigners','God'].forEach(l=>add('water',l));
+ item('fire',['Writing',[['My novel',0,{note:'Example: what it is about, where it is stuck.'}]]]);['Photography','Cooking','Music-making'].forEach(l=>add('fire',l));
+ const A=l=>[l,0,{refL:l}];
+ const mv=(l,p,t)=>[l,0,{f:{core:'art movement',place:p,time:t}}];
+ const AIR=[
+ ['Arts & Letters',0,{lk:{'By kind':[
+  ['Visual art',[['Painting',0,{lk:{Movements:[mv('Renaissance','Italy, then Europe','1400s–1500s'),mv('Baroque','Rome, Netherlands, Spain','1600s'),['Impressionism',[['Monet',[['Water Lilies',0,{f:{core:'series of paintings by Claude Monet',mat:'oil on canvas',theme:'light, water, time',place:'Giverny',time:'1896–1926'}}]],{f:{core:'painter',place:'France',time:'1840–1926'}}]],{f:{core:'art movement',place:'France, then everywhere',time:'1860s–1890s'}}],mv('Cubism','Paris','1907–1920s'),mv('Surrealism','Paris, then abroad','1920s–1940s'),mv('Abstract Expressionism','New York','1940s–1950s')],
+   'By subject':['Landscape','Portrait','Still life','Religious','History painting'],
+   'Country & period':['Italy · Renaissance','Netherlands · Golden Age','France · 19th century',['United States · 20th century',[['Hopper: Nighthawks',0,{f:{core:'painting by Edward Hopper',mat:'oil on canvas',theme:'loneliness, the city at night',place:'New York',time:'1942'}}]]]]}}],'Sculpture','Photography','Architecture','Print']],
+  ['Performing art',['Music','Theater','Dance',['Film',0,{lk:{Movements:['German Expressionism','Italian Neorealism','French New Wave','New Hollywood'],Genre:['Drama','Western','Film noir','Science fiction','Documentary','Animation'],'Country & period':['Hollywood golden age','Postwar Italy','1960s France','1950s Japan']}}]]],
+  ['Recreation',['Games',['Sports',['Team sports','Solo sports']],'Outdoors']],
+  ['Literature',[['Fiction',0,{lk:{Genre:['Literary','Historical','Mystery','Science fiction','Romance'],Language:['American','English','French','Russian','Japanese']}}],'Poetry','Drama','Essays']],
+  ['Language',['Germanic','Romance languages','Slavic','Chinese','Semitic']]],
+  'By dimension':[['1 \u00b7 Text & image',[A('Literature'),A('Painting'),A('Photography'),A('Print')]],['2 \u00b7 Moving image',[A('Film')]],['3 \u00b7 Form in space',[A('Sculpture'),A('Architecture')]],
+   ['4 \u00b7 Live & lived',[['Theater, music & dance',[A('Theater'),A('Music'),A('Dance')]],['Sport & games',[A('Sports'),A('Games')]],['Installations & landscapes',['Installations','Gardens & land art']]]],
+   ['5 \u00b7 Stillness',['Rest','Worship & ritual','Meditation']]]}}],
+ ['Society',[['Social & political sciences',['Economics','Politics','Sociology','Psychology','Anthropology']],['Law',['Constitutional','Criminal','International','Everyday law']],['Education',['Learning','Teaching','Schools','Self-education']],['Military',['Wars','Strategy','Arms','Military history']]]],
+ ['Nature',[['Mathematics',['Arithmetic & algebra','Geometry','Statistics','Logic']],['Physical sciences',['Physics','Chemistry','Astronomy','Earth sciences']],['Life sciences',['Botany','Zoology','Ecology','Genetics','Microbiology']]]],
+ ['Practical Life',[['Medicine & health',['The body','Illness','Nutrition','Mental health']],['Practical sciences',['Engineering','Computing','Agriculture','Home life']]]],
+ ['Mind & Spirit',[['Philosophy',['Ethics','Metaphysics','Epistemology','Logic & reasoning','Aesthetics','Political philosophy']],['Parapsychology & occult',[['Hermeticism',[['Alchemy',['Spiritual alchemy','Laboratory alchemy','Paracelsus']],['Astrology',['Hellenistic','Horary','Renaissance astral magic (Ficino)']],['Theurgy',['Neoplatonic rites (Iamblichus)','Enochian angel magic (Dee & Kelley)']]]],['Modern occult orders',[['19th-century revival',['Spiritualism (Fox sisters)','Theosophy (Blavatsky)']],['Magical orders',['Golden Dawn','Thelema (Crowley)','Rosicrucians']],['Hermetic Qabalah',['Tree of Life','Correspondences','Tarot symbolism']]]],['Witchcraft',[['Folk magic',['Cunning folk','Charms & herbalism','Hoodoo']],['Modern witchcraft',['Wicca (Gerald Gardner)','Reclaiming','Eclectic paganism']],['Witch trials',['Malleus Maleficarum','European witch hunts','Salem']]]],['Divination',[['Cards',['Tarot (Rider-Waite-Smith, Thoth)','Lenormand']],['Chance & signs',['I Ching','Geomancy','Runes']],['Seeing',['Scrying','Dream interpretation','Omens']]]],['Shamanism',[['Traditional',['Siberian','Amazonian','Arctic']],['Practices',['Drumming & trance journeys','Soul retrieval','Spirit allies']],['Modern shamanism',['Core shamanism (Michael Harner)','Entheogen research']]]],['Psychical research',[['ESP',['Telepathy','Precognition','Remote viewing (Stargate Project)']],['Mind over matter',['Psychokinesis','PEAR lab (Princeton)']],['Survival of the soul',['Mediumship','Near-death experiences','Reincarnation studies (Ian Stevenson)']]]],['Ufology',[['Physical sightings',['Roswell','Project Blue Book','Government disclosure']],['UFOs as angels or demons',['Jacques Vallée (Passport to Magonia)','John Keel']],['Encounters',['Contactees (George Adamski)','Abductions (John Mack)']]]],['Parapolitics',[['Peter Levenda',['Sinister Forces','Unholy Alliance (Nazi occultism)']],['Secret societies',['Bavarian Illuminati','Thule Society','Freemasonry']],['Spies & the occult',['MKUltra','Psychic spying','John Dee at court']]]]]],['Religion',['Mythology','Theology','World religions','Scripture','Mysticism']]]],
+ ['Past & Place',[['History',0,{lk:{Region:['Ancient world','Europe','United States','Latin America','Africa','Middle East','Asia','Oceania'],Period:['Ancient','Medieval','Early modern','Modern']}}],['Geography',['Travel','Maps','Places','Environment']]]],
+ ['Reference',[['Collections',['Encyclopedias','Museums','Libraries & archives']],['News',['World','Local','Politics','Science','Culture']]]]];
+ AIR.forEach(x=>item('air',x));
+ Object.values(N).filter(n=>n.refL).forEach(n=>{n.ref=Object.values(N).find(m=>m.label===n.refL&&!m.refL&&m.el==='air').id;delete n.refL});
+ link(find('Worship & ritual','air'),find('Religion','air'));link(find('Meditation','air'),find('Mysticism','air'));
+ link(find('My novel','fire'),find('Literary','air'));link(find('Photography','fire'),find('Photography','air'));link(find('Cooking','fire'),find('Home life','air'));link(find('Music-making','fire'),find('Music','air'));
+ link(find('Impressionism','air'),find('Photography','air'));link(find('Hopper: Nighthawks','air'),find('Film','air'));
+ link(find('Family','earth'),find('Family','water'));link(find('Work','earth'),find('Coworkers','water'));link(find('God','water'),find('Faith & the sacred','ether'));
+ return {v:2,names:['Husband','Wife'],nodes:N};
+}
+// ---------- shared map: saved to the family database through /api/explore/map ----------
+// Every edit marks the topics it touched; they are sent a moment later as a patch, so two
+// people editing different topics never overwrite each other. A copy (plus anything not yet
+// saved) is kept on this device, so the map opens offline and saves when back online.
+const API='/api/explore/map',CACHE='explore.elementsMap.v1';
+let S=null,ver=0,pend={},pendNames=false,busy=false,timer=null,retryMs=0,blocked=false;
+try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&c.S&&c.S.nodes){S=c.S;ver=c.ver||0;(c.pend||[]).forEach(id=>pend[id]=1);pendNames=!!c.pendNames}}catch(e){}
+if(!S){S=seed();ver=0}
+let focus='ether',delArm=false;
+const N=()=>S.nodes;
+const lensOf=id=>{const p=N()[id];return p&&p.lenses?(p.lensSel||p.lenses[0]):null};
+const kidsAll=id=>Object.values(N()).filter(n=>n.parent===id);
+function ring(id){let k=kidsAll(id).filter(n=>!n.lens||n.lens===lensOf(id));
+ if(id==='ether')return ['air','fire','water','earth'].map(x=>N()[x]);
+ return k}
+const trail=id=>{const t=[];let n=N()[id];while(n){t.unshift(n);n=N()[n.parent]}return t};
+const desc=id=>{let out=[id];kidsAll(id).forEach(k=>out=out.concat(desc(k.id)));return out};
+function mark(...ids){ids.forEach(id=>pend[id]=1);cache();schedule()}
+function markNames(){pendNames=true;cache();schedule()}
+function cache(){try{localStorage.setItem(CACHE,JSON.stringify({S,ver,pend:Object.keys(pend),pendNames}))}catch(e){}}
+const hasPend=()=>pendNames||Object.keys(pend).length>0;
+let hideT=null;
+function status(kind){const el=$('save'),m=$('saveMsg'),b=$('saveBtn');clearTimeout(hideT);b.hidden=true;
+ const T={saving:'Saving…',saved:'Saved',offline:'Not saved yet. Kept on this device; it will save when you’re back online.',error:'Couldn’t save. Kept on this device.',signedout:'Signed out. Sign in to keep saving.',loading:'Loading the shared map…',updated:'Updated with the latest changes',offlineView:'Offline. Showing the copy saved on this device.'};
+ m.textContent=T[kind]||kind;el.classList.add('show');
+ if(kind==='offline'||kind==='error'){b.textContent='Try again';b.hidden=false;b.onclick=()=>{retryMs=0;flush()}}
+ else if(kind==='signedout'){b.textContent='Sign in';b.hidden=false;b.onclick=()=>{location.href='/login?callbackUrl='+encodeURIComponent('/explore/conversation')}}
+ else if(kind==='saved'||kind==='updated'||kind==='offlineView')hideT=setTimeout(()=>el.classList.remove('show'),1400)}
+function schedule(){status('saving');clearTimeout(timer);timer=setTimeout(flush,700)}
+async function req(method,body,keepalive){return fetch(API+(method==='GET'&&body!=null?'?since='+body:''),method==='GET'?{credentials:'same-origin',cache:'no-store'}:{method,headers:{'Content-Type':'application/json'},credentials:'same-origin',keepalive:!!keepalive,body:JSON.stringify(body)})}
+function denied(r){if(r.status===401){status('signedout');return true}
+ if(r.status===403){blocked=true;document.querySelector('main').outerHTML='<div class="blocked"><h2>This map is private</h2><p>It is shared by two accounts, and this isn’t one of them.</p><p><a href="/dashboard">Back to Wildwoodrose</a></p></div>';$('save').classList.remove('show');return true}return false}
+function failed(){status(navigator.onLine===false?'offline':'error');clearTimeout(timer);retryMs=Math.min(60000,(retryMs||2500)*2);timer=setTimeout(flush,retryMs)}
+async function flush(keepalive){
+ if(blocked||!hasPend())return;
+ if(busy){clearTimeout(timer);timer=setTimeout(flush,400);return}
+ const ids=Object.keys(pend),names=pendNames,patch={nodes:{}};
+ ids.forEach(id=>patch.nodes[id]=N()[id]||null);if(names)patch.names=S.names.slice();
+ pend={};pendNames=false;busy=true;
+ const back=()=>{ids.forEach(id=>pend[id]=1);pendNames=pendNames||names};
+ let ok=false,pullAfter=false;
+ try{let r=await req('PUT',{patch},keepalive);
+  // 409: no map on the server yet, so save this whole one as the first map.
+  if(r.status===409){r=await req('PUT',{seed:S});if(r.status===409){back();pullAfter=true}}
+  if(!pullAfter){
+   if(denied(r)){back();return}
+   if(!r.ok)throw new Error(String(r.status));
+   const j=await r.json();ok=true;retryMs=0;
+   // The version jumps by more than one when the other phone saved in between: fetch it.
+   if(j.version===ver+1)ver=j.version;else pullAfter=true}}
+ catch(e){back()}
+ finally{busy=false;cache()}
+ if(pullAfter){await pull(true);if(hasPend())return flush();return status('saved')}
+ if(ok)status(hasPend()?'saving':'saved');else if(!blocked&&hasPend())failed()}
+// Takes the server's map and lays any not-yet-saved local edits back on top of it.
+function adopt(data,v){const nodes=data.nodes;for(const id of Object.keys(pend)){if(N()[id])nodes[id]=N()[id];else delete nodes[id]}
+ if(pendNames)data.names=S.names;S=data;ver=v;cache();
+ if(!N()[focus])focus='ether';
+ const a=document.activeElement,typing=a&&$('card').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
+ crumbs();lensbar();draw();if(!typing)card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
+// Asks the server for anything newer than our version. Returns false if it couldn't reach it.
+async function pull(quiet){
+ if(blocked)return true;if(busy)return true;
+ busy=true;let changed=false,again=false;
+ try{const r=await req('GET',ver);if(denied(r))return true;if(!r.ok)throw new Error(String(r.status));
+  const j=await r.json();if(j.unchanged)return true;
+  if(!j.data){const s=await req('PUT',{seed:S});if(denied(s))return true;
+   if(s.ok){ver=(await s.json()).version;cache()}else if(s.status===409)again=true;else throw new Error(String(s.status));return true}
+  changed=j.version!==ver;adopt(j.data,j.version);return true}
+ catch(e){return false}
+ finally{busy=false;if(again)setTimeout(pull,0);else if(changed&&!quiet)status('updated')}}
+async function load(){status('loading');
+ if(!(await pull(true)))return status(hasPend()?(navigator.onLine===false?'offline':'error'):'offlineView');
+ if(blocked)return;if(hasPend())flush();else status('saved')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush(true);else pull()});
+window.addEventListener('online',()=>{retryMs=0;if(hasPend())flush();else pull()});
+setInterval(()=>{if(document.visibilityState==='visible'&&!hasPend())pull()},15000);
+function go(id){if(N()[id]&&N()[id].ref&&N()[N()[id].ref])id=N()[id].ref;if(!N()[id])id='ether';focus=id;delArm=false;$('res').hidden=true;render()}
+
+function glyph(el,x,y,s){const st=`fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
+ const up=(q,c=y)=>`M${x},${c-q}L${x+.87*q},${c+.5*q}L${x-.87*q},${c+.5*q}Z`,dn=(q,c=y)=>`M${x},${c+q}L${x+.87*q},${c-.5*q}L${x-.87*q},${c-.5*q}Z`;
+ if(el==='fire')return `<path d="${up(s)}" ${st}/>`;if(el==='water')return `<path d="${dn(s)}" ${st}/>`;
+ if(el==='air')return `<path d="${up(s)}M${x-.75*s},${y-.05*s}H${x+.75*s}" ${st}/>`;if(el==='earth')return `<path d="${dn(s)}M${x-.75*s},${y+.05*s}H${x+.75*s}" ${st}/>`;
+ if(el==='life')return `<path d="${dn(s,y-s*.25)}${dn(s*.8,y+s*.45)}" ${st}/>`;if(el==='everything')return `<path d="${up(s,y+s*.25)}${up(s*.8,y-s*.45)}" ${st}/>`;
+ if(el==='unsorted')return `<circle cx="${x}" cy="${y}" r="${.8*s}" ${st} stroke-dasharray="3 4"/>`;
+ return `<circle cx="${x}" cy="${y}" r="${.8*s}" ${st}/>`}
+const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
+function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
+const svg=$('map');
+function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const f=N()[focus],kids=ring(focus),k=kids.length,cx=W/2,cy=H/2;
+ const R=Math.max(90,Math.min(W/2-54,H/2-48)),cr=Math.max(34,Math.min(60,R*.36));
+ const nr=k?Math.max(16,Math.min(40,R*Math.sin(Math.PI/Math.max(k,4))*.55)):0;
+ const room=k>2?2*R*Math.sin(Math.PI/k)*.95:160,mc=Math.max(7,Math.floor(Math.min(room,W<520?110:160)/7.2));
+ let s=`<circle class="orbit" cx="${cx}" cy="${cy}" r="${R}"/>`;
+ const pts=kids.map((n,i)=>{const a=(focus==='ether'?-3*Math.PI/4:-Math.PI/2)+i*2*Math.PI/k;return [n,cx+R*Math.cos(a),cy+R*Math.sin(a)]});
+ if(focus==='ether')s+=`<line class="orbit" x1="${cx-R-30}" y1="${cy}" x2="${cx+R+30}" y2="${cy}"/><text class="half" x="${cx}" y="${cy-R-6}" text-anchor="middle">Above</text><text class="half" x="${cx}" y="${cy+R+22}" text-anchor="middle">Below</text>`;
+ pts.forEach(([,x,y])=>s+=`<line class="spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`);
+ const node=(n,x,y,r,m)=>{const fx=FIXED.includes(n.id),ch=kidsAll(n.id).length;
+  s+=`<g class="node" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}"><title>${esc(n.label)}</title>${n.talked?`<circle class="done" cx="${x}" cy="${y}" r="${r+5}"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${r}" style="fill:var(--${n.el})"/>`;
+  if(fx)s+=glyph(n.el,x,y,r*.42);else if(ch)s+=`<text x="${x}" y="${y+5}" text-anchor="middle" style="font:700 13px Figtree,sans-serif;fill:#fff">${ch}</text>`;
+  s+=`<text class="lbl" x="${x}" y="${y+r+18}" text-anchor="middle">${esc(cut(n.label,m)+(n.ref?' \u2197':''))}</text></g>`};
+ pts.forEach(([n,x,y])=>node(n,x,y,FIXED.includes(n.id)?nr*1.18:nr,mc));
+ if(focus==='ether'){const ex=kidsAll('ether').filter(n=>!FIXED.includes(n.id)),sides=[ex.filter((_,i)=>i%2===0),ex.filter((_,i)=>i%2===1)],er=Math.max(14,Math.min(20,R*.11)),em=W<520?10:16;
+  sides.forEach((list,side)=>list.forEach((n,i)=>{const m=list.length,t=m===1?.8:.6+.4*i/(m-1);node(n,cx+(side?1:-1)*R*t,cy,er,em)}))}
+ const fx=FIXED.includes(f.id),lines=wrap2(f.label,Math.floor(cr*1.7/7.5));
+ s+=`<g>${f.talked?`<circle class="done" cx="${cx}" cy="${cy}" r="${cr+5}"/>`:''}<circle cx="${cx}" cy="${cy}" r="${cr}" style="fill:var(--${f.el})"/>`;
+ if(fx)s+=glyph(f.el,cx,cy-cr*.22,cr*.3);
+ const ty=fx?cy+cr*.42:cy+(lines[1]?-2:5);
+ s+=`<text x="${cx}" y="${ty}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[0])}</text>`;
+ if(lines[1]&&!fx)s+=`<text x="${cx}" y="${ty+17}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[1])}</text>`;
+ s+='</g>';
+ if(!k)s+=`<text class="lbl" x="${cx}" y="${cy+cr+34}" text-anchor="middle">Nothing inside yet. Add a topic from the card.</text>`;
+ svg.innerHTML=s}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)go(g.dataset.id)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id)}});
+
+function crumbs(){$('crumbs').innerHTML=trail(focus).map((n,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(n.id)}">${esc(n.label)}</button>`).join('')}
+function lensbar(){const n=N()[focus],L=n.lenses;
+ $('lens').innerHTML=L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]||'your own lens')}</span>`:''}
+function card(){const n=N()[focus],fx=FIXED.includes(n.id),nm=S.names;
+ let h=`<div class="tag" style="--c:var(--${n.el})"><i></i>${esc(ELNAME[n.el])}${n.lens?` · ${esc(n.lens)}`:''}</div>
+ <input class="ttl" data-f="label" value="${esc(n.label)}" aria-label="Topic name" ${fx?'readonly':''}>`;
+ if(INFO[n.id]){h+=`<p class="def">${esc(INFO[n.id][0])}</p>${INFO[n.id][1].length?`<h3>Sample questions</h3><ol class="qs">${INFO[n.id][1].map(q=>`<li>${esc(q)}</li>`).join('')}</ol>`:''}`}
+ else{h+=`<h3>Turn the wheel</h3><ul class="wheel">${['fire','water','air','earth','ether'].map(e=>`<li style="--c:var(--${e})"><b>${ELNAME[e]}</b><span>${esc(WHEEL[e](n.label.toLowerCase()===n.label?n.label:n.label))}</span></li>`).join('')}</ul>`}
+ if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Ether and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${ELNAME[helpRes]}</b>.</p><div class="row"><button class="chip" data-go="${helpRes}">Open ${ELNAME[helpRes]}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div><h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;h+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)),d=all.filter(x=>x.talked).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
+ const kids=kidsAll(n.id).filter(k=>!FIXED.includes(k.id));
+ if(kids.length&&(!fx||n.id==='ether'))h+=`<h3>Inside</h3><div class="links">${kids.map(k=>`<button class="chip" data-go="${esc(k.id)}">${esc(k.label)}</button>`).join('')}</div>`;
+ if(!fx)h+=`<h3>Facets</h3><div class="facets">${FACETS.map(([k,l,p])=>`<label>${l}<input data-ff="${k}" value="${esc(n.f[k]||'')}" placeholder="${esc(p)}"></label>`).join('')}</div>`;
+ h+=`<h3>Notes</h3><textarea data-f="note" placeholder="What came up when you talked">${esc(n.note)}</textarea>
+ <h3>Raised by</h3><div class="row">${[0,1].map(i=>`<button class="chip${n.by===i?' on':''}" data-by="${i}">${esc(nm[i])}</button>`).join('')}<button class="chip${n.by===''||n.by==null?' on':''}" data-by="">Both / neither</button></div>
+ <label class="toggle"><input type="checkbox" id="talked" ${n.talked?'checked':''}> We've talked about this</label>`;
+ if(!fx){const L=n.links.filter(id=>N()[id]),chips=a=>a.map(id=>`<span class="lk"><button data-go="${esc(id)}">${esc(N()[id].label)}</button><button data-unlink="${esc(id)}" aria-label="Remove link">×</button></span>`).join('');
+  const draws=n.el==='fire'?L.filter(id=>N()[id].el==='air'):[],proj=n.el==='air'?L.filter(id=>N()[id].el==='fire'):[],other=L.filter(id=>!draws.includes(id)&&!proj.includes(id));
+  if(n.el==='fire')h+=`<h3>Draws on (subjects in Air)</h3><div class="links">${chips(draws)||'<span class="src">Link this project to the subject it draws on.</span>'}</div>`;
+  if(proj.length)h+=`<h3>Our projects on this</h3><div class="links">${chips(proj)}</div>`;
+  h+=`<h3>Connects to</h3><div class="links">${chips(other)||'<span class="src">No other links yet.</span>'}</div>
+ <select id="addlink" aria-label="Link to another topic"><option value="">${n.el==='fire'?'Link to a subject or topic…':'Link to another topic…'}</option>${opts(x=>x.id!==n.id&&!n.links.includes(x.id))}</select>
+ <h3>Move to</h3><select id="moveto" aria-label="Move this topic"><option value="">Move inside another topic…</option>${opts(x=>!desc(n.id).includes(x.id)&&x.id!==n.parent)}</select>`}
+ const ln=lensOf(n.id);
+ h+=`<h3>Add a topic inside ${esc(n.label)}${ln?` (under ${esc(ln)})`:''}</h3><div class="row"><input id="newk" placeholder="e.g. a specific book, painter, project"><button class="btn" data-act="add">Add</button></div>`;
+ if(!fx)h+=`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="del">${delArm?'Tap again to delete this and everything inside':'Delete topic'}</button></div>`;
+ h+=`<p class="note">Starts with example topics. Rename, add or delete anything. Changes save on their own and show up on the other phone within a few seconds.</p>`;
+ $('card').innerHTML=h}
+function opts(f){return Object.values(N()).filter(x=>x.id!=='ether'&&!x.ref&&f(x)).map(x=>{const p=N()[x.parent];return [x,ELNAME[x.el]+(p&&!FIXED.includes(p.id)?' › '+p.label:'')+' › '+x.label]}).sort((a,b)=>a[1].localeCompare(b[1])).map(([x,l])=>`<option value="${esc(x.id)}">${esc(l)}</option>`).join('')}
+let helpStep=0,helpRes=null;
+function render(){crumbs();lensbar();draw();card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const n=N()[focus];
+ if(t.dataset.help){const v=t.dataset.help;if(v==='reset'){helpStep=0;helpRes=null}else if(v==='yes')helpRes=HELP[helpStep][1];else{helpStep++;if(helpStep>=HELP.length)helpRes='none'}return card()}
+ if(t.dataset.go!==undefined){if(FIXED.includes(t.dataset.go)){helpStep=0;helpRes=null}return go(t.dataset.go)}
+ if(t.dataset.lens!==undefined){n.lensSel=t.dataset.lens;mark(n.id);return render()}
+ if(t.dataset.unlink!==undefined){n.links=n.links.filter(x=>x!==t.dataset.unlink);const o=N()[t.dataset.unlink];if(o)o.links=o.links.filter(x=>x!==n.id);mark(n.id,t.dataset.unlink);return render()}
+ if(t.dataset.by!==undefined){n.by=t.dataset.by===''?'':+t.dataset.by;mark(n.id);return card()}
+ if(t.dataset.act==='add'){const v=$('newk').value.trim();if(!v)return $('newk').focus();const id='u'+Date.now().toString(36);N()[id]={id,parent:n.id,label:v,el:n.el,note:'',f:{},links:[],by:'',talked:false};const l=lensOf(n.id);if(l)N()[id].lens=l;mark(id);return render()}
+ if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
+document.addEventListener('input',e=>{const t=e.target,n=N()[focus];
+ if(t.dataset.f){n[t.dataset.f]=t.value;mark(n.id)}
+ else if(t.dataset.ff){n.f[t.dataset.ff]=t.value;mark(n.id)}
+ else if(t.id==='n0'||t.id==='n1'){S.names[+t.id[1]]=t.value||(t.id==='n0'?'One':'Two');markNames()}});
+document.addEventListener('change',e=>{const t=e.target,n=N()[focus];
+ if(t.dataset.f==='label'){if(!t.value.trim()){t.value=n.label='Untitled';mark(n.id)}crumbs();draw()}
+ if(t.id==='talked'){n.talked=t.checked;mark(n.id);draw();if(focus!=='ether')return}
+ if(t.id==='addlink'&&t.value){const o=N()[t.value];n.links.push(o.id);if(!o.links.includes(n.id))o.links.push(n.id);mark(n.id,o.id);card()}
+ if(t.id==='moveto'&&t.value){const np=N()[t.value];n.parent=np.id;delete n.lens;const l=lensOf(np.id);if(l)n.lens=l;desc(n.id).forEach(id=>N()[id].el=np.el);mark(...desc(n.id));render()}
+ if(t.id==='n0'||t.id==='n1')card()});
+document.addEventListener('keydown',e=>{if(e.target.id==='newk'&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-act=add]').click()}});
+$('q').addEventListener('input',()=>{const v=$('q').value.trim().toLowerCase(),r=$('res');if(!v){r.hidden=true;return}
+ const m=Object.values(N()).filter(n=>n.label.toLowerCase().includes(v)).slice(0,6);
+ r.innerHTML=m.map(n=>`<button data-go="${esc(n.id)}">${esc(ELNAME[n.el])} › ${esc(n.label)}</button>`).join('')||'<button disabled>No match</button>';r.hidden=false});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').hidden=true;else if(e.target.closest('[data-go]'))$('q').value=''},true);
+
+// ---------- export / import the whole map as JSON ----------
+$('exportBtn').addEventListener('click',()=>{const a=document.createElement('a'),d=new Date();
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+ a.download=`elements-map-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ let data;try{data=JSON.parse(await f.text())}catch(err){return alert('That file isn’t a map export (it isn’t valid JSON).')}
+ if(!data||!data.nodes||!data.nodes.ether||!Array.isArray(data.names)||data.names.length!==2)return alert('That file isn’t a map export from this page.');
+ if(!confirm(`Replace the whole shared map with “${f.name}”? This changes it for both of you. Export the current map first if you might want it back.`))return;
+ status('saving');try{const r=await req('PUT',{replace:data});if(denied(r))return;
+  if(!r.ok){const j=await r.json().catch(()=>({}));return alert('Import failed: '+(j.error||r.status))}
+  pend={};pendNames=false;S=data;ver=(await r.json()).version;cache();focus='ether';render();status('saved')}
+ catch(err){status('error')}});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js',{scope:'/'}).catch(()=>{});
+render();
+load();
+}
+</script>
+</body>
+</html>
