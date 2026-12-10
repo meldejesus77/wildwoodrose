@@ -235,7 +235,7 @@ async function flush(keepalive){
  if(ok)status(hasPend()?'saving':'saved');else if(!blocked&&hasPend())failed()}
 // Takes the server's map and lays any not-yet-saved local edits back on top of it.
 function adopt(data,v){const nodes=data.nodes;for(const id of Object.keys(pend)){if(N()[id])nodes[id]=N()[id];else delete nodes[id]}
- if(pendNames)data.names=S.names;S=data;ver=v;cache();
+ if(pendNames)data.names=S.names;S=data;ver=v;cache();upgradeFire();
  if(!N()[focus])focus='ether';
  const a=document.activeElement,typing=a&&$('card').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
  crumbs();lensbar();draw();if(!typing)card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
@@ -364,9 +364,25 @@ $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.
  if(!confirm(`Replace the whole shared map with “${f.name}”? This changes it for both of you. Export the current map first if you might want it back.`))return;
  status('saving');try{const r=await req('PUT',{replace:data});if(denied(r))return;
   if(!r.ok){const j=await r.json().catch(()=>({}));return alert('Import failed: '+(j.error||r.status))}
-  pend={};pendNames=false;S=data;ver=(await r.json()).version;cache();focus='ether';render();status('saved')}
+  pend={};pendNames=false;S=data;ver=(await r.json()).version;cache();upgradeFire();focus='ether';render();status('saved')}
  catch(err){status('error')}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js',{scope:'/'}).catch(()=>{});
+// Fire is sorted by the same five dimensions as the arts in Air (1 flat ... 5 stillness).
+// Maps saved before this existed get the dimension topics added once, with the starter
+// projects moved into them; each Fire dimension links to its twin under Air › Arts & Letters.
+function upgradeFire(){
+ if(!N().fire||N()['fire-d1'])return;
+ const ch=[],mk=(id,parent,label)=>{N()[id]={id,parent,label,el:'fire',note:'',f:{},links:[],by:'',talked:false};ch.push(id)};
+ const D=[['fire-d1','fire','1 · Text & image'],['fire-d2','fire','2 · Moving image'],['fire-d3','fire','3 · Form in space'],['fire-d4','fire','4 · Live & lived'],
+  ['fire-d4a','fire-d4','Theater, music & dance'],['fire-d4b','fire-d4','Sport & games'],['fire-d4c','fire-d4','Installations & landscapes'],['fire-d5','fire','5 · Stillness']];
+ const home={'Writing':'fire-d1','Photography':'fire-d1','Cooking':'fire-d3','Music-making':'fire-d4a'};
+ const old=kidsAll('fire');
+ D.forEach(d=>mk(...d));
+ old.forEach(n=>{const h=home[n.label];if(h){n.parent=h;ch.push(n.id)}});
+ D.forEach(([id,,label])=>{const t=Object.values(N()).find(n=>n.el==='air'&&n.label===label&&!n.ref);
+  if(t){N()[id].links.push(t.id);t.links=t.links||[];if(!t.links.includes(id)){t.links.push(id);ch.push(t.id)}}});
+ mark(...ch)}
+upgradeFire();
 render();
 load();
 }
