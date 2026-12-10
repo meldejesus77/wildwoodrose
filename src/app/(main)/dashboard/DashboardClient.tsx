@@ -40,13 +40,6 @@ const apps = [
     external: false,
     status: 'active',
   },
-  {
-    name: 'Music',
-    description: 'Practice sessions, tune library, and Name That Tune listening game.',
-    href: 'https://household.wildwoodrose.org/music',
-    external: true,
-    status: 'active',
-  },
 ];
 
 export default function DashboardClient({ userName }: { userName: string }) {
