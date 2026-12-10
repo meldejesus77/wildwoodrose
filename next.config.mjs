@@ -14,6 +14,8 @@ const nextConfig = {
     SMTP_PASS: process.env.SMTP_PASS ?? '',
     MAIL_FROM: process.env.MAIL_FROM ?? '',
     APP_URL: process.env.APP_URL ?? '',
+    // Explore map (/explore/conversation): the two accounts allowed to use it, comma-separated.
+    EXPLORE_EMAILS: process.env.EXPLORE_EMAILS ?? '',
   },
 };
 
