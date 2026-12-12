@@ -93,6 +93,11 @@ ul.wheel b{flex:none;font-size:13px;width:44px;color:var(--c)}
 .save .btn{background:var(--bg);color:var(--ink)}.save:not(:has(.btn:not([hidden]))){padding-right:16px}
 .blocked{max-width:560px;margin:10vh auto;padding:0 20px;text-align:center}.blocked p{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.save{transition:none}}
+.mini{border:0;background:none;color:var(--fire);font:600 13px Figtree,sans-serif;padding:0 4px;cursor:pointer;min-height:0}
+ul.ourqs{list-style:none;padding:0;margin:0 0 8px}ul.ourqs li{display:flex;gap:8px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+ul.ourqs button{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
+details.ins{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px}details.ins summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+.checks{display:grid;gap:4px;margin:10px 0}.checks label{display:flex;gap:8px;align-items:center;min-height:36px}.checks input{width:20px;height:20px;min-height:0}
 </style>
 </head>
 <body>
@@ -130,14 +135,14 @@ const ELNAME={ether:'Ether',life:'Life',everything:'Everything',unsorted:'Unsort
 const INFO={
  ether:['The space that holds the rest: meaning, purpose, the why. Below are Earth and Water: what you tend and who you relate to. Above are Air and Fire: what you take in and what you make. As above, so below.',['What matters most to you right now?','What do you think we are for, together?','What would you regret not doing?','Where do you feel part of something bigger?','What has this season of life taught you?','What do you hope is true?']],
  earth:['Upkeep: the practical things you keep running.',['What needs tending at home?','How is work treating you?','What money decision is coming up for us?','What does the family need this month?','What would make the week run easier?','What are we putting off?']],
- fire:['What you are invested in making. Each project draws on a subject in Air without moving it.',['What are you making right now?','What is the hardest part of it?','What would you make if no one ever saw it?','When did you last lose track of time making something?','What has stalled, and why?','What do you want to start?']],
+ fire:['What you are making. Each project lives under the subject it belongs to (start one from that subject\u2019s card), and Fire shows only the branches where you have projects. Sort by dimension to see them by form.',['What are you making right now?','What is the hardest part of it?','What would you make if no one ever saw it?','When did you last lose track of time making something?','What has stalled, and why?','What do you want to start?']],
  water:['Beings you relate to as a “you”: rings from Self out to God.',['How are we, really?','Who have you felt close to lately?','Who has been on your mind?','How are you treating yourself?','Where have you felt grace, or distance?','What needs saying?']],
  air:['Taking things in: every subject you can read, watch or study, in seven families.',['What have you read or seen that stuck with you?','What changed your mind lately?','What should we watch together?','What news is weighing on you?','What do you want to learn about next?','Which artist would you like to know more about?']]};
 const WHEEL={fire:x=>`What could you make from, or around, ${x}?`,water:x=>`How do you feel about ${x}, and who shares it with you?`,air:x=>`What have you read, seen or heard that feeds ${x}?`,earth:x=>`What does ${x} need from your practical life: time, space, money?`,ether:x=>`Why does ${x} matter to you at all?`};
 const FACETS=[['core','What it is','a painting, a habit, a person'],['mat','Made of','oil, words, film'],['theme','Theme','loneliness, change'],['place','Where','France, our kitchen'],['time','When','1870s, this year']];
 const LENSSRC={Movements:'from genre lists','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'from bookstore and film genres',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
 const HELP=[['Do we relate to it as a “you”?','water'],['Are we making it?','fire'],['Are we maintaining or managing it?','earth'],['Are we studying or taking it in?','air'],['Is it about meaning, or why?','ether']];
-const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> Twins, like Family in Earth and in Water, only when you both agree.','<b>Lenses are questions, not places.</b> Asking how you feel about Work doesn’t move it to Water.','<b>Water’s list is closed:</b> Self to God, plus anything you both add. Everything else gets water only as a question.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A Fire project draws on a subject; it doesn’t move it.</b> Geology stays in Air; your geology photo series lives in Fire and links to it.','<b>Make a new category only when three topics need it.</b>'];
+const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> Twins, like Family in Earth and in Water, only when you both agree.','<b>Lenses are questions, not places.</b> Asking how you feel about Work doesn’t move it to Water.','<b>Water’s list is closed:</b> Self to God, plus anything you both add. Everything else gets water only as a question.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A Fire project lives under its subject.</b> Start it from the subject’s card: your Dylan song goes under Music › Folk › Bob Dylan, and Fire shows it there.','<b>Make a new category only when three topics need it.</b>'];
 
 function seed(){
  const N={};let c=0;
@@ -187,11 +192,15 @@ const API='/api/explore/map',CACHE='explore.elementsMap.v1';
 let S=null,ver=0,pend={},pendNames=false,busy=false,timer=null,retryMs=0,blocked=false;
 try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&c.S&&c.S.nodes){S=c.S;ver=c.ver||0;(c.pend||[]).forEach(id=>pend[id]=1);pendNames=!!c.pendNames}}catch(e){}
 if(!S){S=seed();ver=0}
-let focus='ether',delArm=false;
+let focus='ether',delArm=false,fm=false,fdim=false;
 const N=()=>S.nodes;
 const lensOf=id=>{const p=N()[id];return p&&p.lenses?(p.lensSel||p.lenses[0]):null};
 const kidsAll=id=>Object.values(N()).filter(n=>n.parent===id);
-function ring(id){let k=kidsAll(id).filter(n=>!n.lens||n.lens===lensOf(id));
+function ring(id){
+ if(fm){if(V[id])return V[id].items.map(x=>N()[x]).filter(Boolean);
+  if(id==='fire'){if(fdim)return Object.values(V);return kidsAll('air').filter(n=>PS.has(n.id)).concat(['earth','water'].filter(e=>PS.has(e)).map(e=>N()[e]),kidsAll('ether').filter(n=>!FIXED.includes(n.id)&&PS.has(n.id)),kidsAll('fire').filter(n=>n.proj))}
+  return kidsAll(id).filter(n=>!n.ref&&PS.has(n.id))}
+ let k=kidsAll(id).filter(n=>!n.proj&&(!n.lens||n.lens===lensOf(id)));
  if(id==='ether')return ['air','fire','water','earth'].map(x=>N()[x]);
  return k}
 const trail=id=>{const t=[];let n=N()[id];while(n){t.unshift(n);n=N()[n.parent]}return t};
@@ -235,10 +244,10 @@ async function flush(keepalive){
  if(ok)status(hasPend()?'saving':'saved');else if(!blocked&&hasPend())failed()}
 // Takes the server's map and lays any not-yet-saved local edits back on top of it.
 function adopt(data,v){const nodes=data.nodes;for(const id of Object.keys(pend)){if(N()[id])nodes[id]=N()[id];else delete nodes[id]}
- if(pendNames)data.names=S.names;S=data;ver=v;cache();upgradeFire();
+ if(pendNames)data.names=S.names;S=data;ver=v;cache();upgradeV3();
  if(!N()[focus])focus='ether';
  const a=document.activeElement,typing=a&&$('card').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
- crumbs();lensbar();draw();if(!typing)card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
+ fireIndex();if(!nd(focus)){focus='ether';fm=false}crumbs();lensbar();draw();if(!typing)card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
 // Asks the server for anything newer than our version. Returns false if it couldn't reach it.
 async function pull(quiet){
  if(blocked)return true;if(busy)return true;
@@ -256,7 +265,24 @@ async function load(){status('loading');
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush(true);else pull()});
 window.addEventListener('online',()=>{retryMs=0;if(hasPend())flush();else pull()});
 setInterval(()=>{if(document.visibilityState==='visible'&&!hasPend())pull()},15000);
-function go(id){if(N()[id]&&N()[id].ref&&N()[N()[id].ref])id=N()[id].ref;if(!N()[id])id='ether';focus=id;delArm=false;$('res').hidden=true;render()}
+// keep: true when moving within the current view (map taps, the trail), 'fire' to open a subject in Fire.
+function go(id,keep){if(N()[id]&&N()[id].ref&&N()[N()[id].ref])id=N()[id].ref;fireIndex();if(!nd(id))id='ether';const n=nd(id);
+ fm=id!=='ether'&&!!(n.virtual||n.proj||id==='fire'||(keep===true&&fm&&PS.has(id))||(keep==='fire'&&PS.has(id)));
+ focus=id;delArm=false;$('res').hidden=true;render()}
+// ---------- Fire shares Air's tree ----------
+// A project is a topic marked proj:true that hangs under the subject it belongs to (or straight
+// under Fire). Fire shows the same tree as Air, but only the branches that hold projects.
+// "By dimension" regroups the projects by the arts' five dimensions (from Air › Arts & Letters).
+let PS=new Set(),V={};
+function nd(id){return N()[id]||V[id]}
+function fireIndex(){PS=new Set();V={};
+ for(const n of Object.values(N()))if(n.proj){let p=n;while(p&&!PS.has(p.id)){PS.add(p.id);p=N()[p.parent]}}
+ if(!fdim)return;
+ const al=Object.values(N()).find(n=>n.el==='air'&&n.label==='Arts & Letters'),tops=al?kidsAll(al.id).filter(n=>n.lens==='By dimension'):[],map={},groups={};
+ tops.forEach(t=>desc(t.id).forEach(id=>{const d=N()[id];map[id]=t.id;if(d.ref&&!map[d.ref])map[d.ref]=t.id}));
+ for(const n of Object.values(N()))if(n.proj){let p=n,t=null;while(p&&!t){t=map[p.id];p=N()[p.parent]}(groups[t||'other']=groups[t||'other']||[]).push(n.id)}
+ tops.concat([{id:'other',label:'Other making'}]).forEach(t=>{if(groups[t.id])V['@d:'+t.id]={id:'@d:'+t.id,label:t.label,el:'fire',virtual:true,items:groups[t.id],parent:'fire',links:[],note:'',f:{}}})}
+const inThemes=id=>{let p=N()[id];while(p){if(p.themes)return true;p=N()[p.parent]}return false};
 
 function glyph(el,x,y,s){const st=`fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
  const up=(q,c=y)=>`M${x},${c-q}L${x+.87*q},${c+.5*q}L${x-.87*q},${c+.5*q}Z`,dn=(q,c=y)=>`M${x},${c+q}L${x+.87*q},${c-.5*q}L${x-.87*q},${c-.5*q}Z`;
@@ -269,7 +295,7 @@ const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
 function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
 const svg=$('map');
 function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
- const f=N()[focus],kids=ring(focus),k=kids.length,cx=W/2,cy=H/2;
+ const f=nd(focus),kids=ring(focus),k=kids.length,cx=W/2,cy=H/2,col=n=>fm&&!FIXED.includes(n.id)?'fire':n.el,cnt=n=>n.virtual?n.items.length:fm?kidsAll(n.id).filter(c=>PS.has(c.id)).length:kidsAll(n.id).filter(c=>!c.proj).length;
  const R=Math.max(90,Math.min(W/2-54,H/2-48)),cr=Math.max(34,Math.min(60,R*.36));
  const nr=k?Math.max(16,Math.min(40,R*Math.sin(Math.PI/Math.max(k,4))*.55)):0;
  const room=k>2?2*R*Math.sin(Math.PI/k)*.95:160,mc=Math.max(7,Math.floor(Math.min(room,W<520?110:160)/7.2));
@@ -277,15 +303,15 @@ function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  const pts=kids.map((n,i)=>{const a=(focus==='ether'?-3*Math.PI/4:-Math.PI/2)+i*2*Math.PI/k;return [n,cx+R*Math.cos(a),cy+R*Math.sin(a)]});
  if(focus==='ether')s+=`<line class="orbit" x1="${cx-R-30}" y1="${cy}" x2="${cx+R+30}" y2="${cy}"/><text class="half" x="${cx}" y="${cy-R-6}" text-anchor="middle">Above</text><text class="half" x="${cx}" y="${cy+R+22}" text-anchor="middle">Below</text>`;
  pts.forEach(([,x,y])=>s+=`<line class="spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`);
- const node=(n,x,y,r,m)=>{const fx=FIXED.includes(n.id),ch=kidsAll(n.id).length;
-  s+=`<g class="node" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}"><title>${esc(n.label)}</title>${n.talked?`<circle class="done" cx="${x}" cy="${y}" r="${r+5}"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${r}" style="fill:var(--${n.el})"/>`;
-  if(fx)s+=glyph(n.el,x,y,r*.42);else if(ch)s+=`<text x="${x}" y="${y+5}" text-anchor="middle" style="font:700 13px Figtree,sans-serif;fill:#fff">${ch}</text>`;
+ const node=(n,x,y,r,m)=>{const fx=FIXED.includes(n.id),ch=cnt(n);
+  s+=`<g class="node" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}"><title>${esc(n.label)}</title>${n.talked?`<circle class="done" cx="${x}" cy="${y}" r="${r+5}"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${r}" style="fill:var(--${col(n)})${fm&&!n.proj&&!fx?';opacity:.62':''}"/>`;
+  if(fx)s+=glyph(n.el,x,y,r*.42);else if(n.proj&&!ch)s+=glyph('fire',x,y,r*.38);else if(ch)s+=`<text x="${x}" y="${y+5}" text-anchor="middle" style="font:700 13px Figtree,sans-serif;fill:#fff">${ch}</text>`;
   s+=`<text class="lbl" x="${x}" y="${y+r+18}" text-anchor="middle">${esc(cut(n.label,m)+(n.ref?' \u2197':''))}</text></g>`};
  pts.forEach(([n,x,y])=>node(n,x,y,FIXED.includes(n.id)?nr*1.18:nr,mc));
  if(focus==='ether'){const ex=kidsAll('ether').filter(n=>!FIXED.includes(n.id)),sides=[ex.filter((_,i)=>i%2===0),ex.filter((_,i)=>i%2===1)],er=Math.max(14,Math.min(20,R*.11)),em=W<520?10:16;
   sides.forEach((list,side)=>list.forEach((n,i)=>{const m=list.length,t=m===1?.8:.6+.4*i/(m-1);node(n,cx+(side?1:-1)*R*t,cy,er,em)}))}
  const fx=FIXED.includes(f.id),lines=wrap2(f.label,Math.floor(cr*1.7/7.5));
- s+=`<g>${f.talked?`<circle class="done" cx="${cx}" cy="${cy}" r="${cr+5}"/>`:''}<circle cx="${cx}" cy="${cy}" r="${cr}" style="fill:var(--${f.el})"/>`;
+ s+=`<g>${f.talked?`<circle class="done" cx="${cx}" cy="${cy}" r="${cr+5}"/>`:''}<circle cx="${cx}" cy="${cy}" r="${cr}" style="fill:var(--${col(f)})"/>`;
  if(fx)s+=glyph(f.el,cx,cy-cr*.22,cr*.3);
  const ty=fx?cy+cr*.42:cy+(lines[1]?-2:5);
  s+=`<text x="${cx}" y="${ty}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[0])}</text>`;
@@ -294,59 +320,82 @@ function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  if(!k)s+=`<text class="lbl" x="${cx}" y="${cy+cr+34}" text-anchor="middle">Nothing inside yet. Add a topic from the card.</text>`;
  svg.innerHTML=s}
 const ro=new ResizeObserver(draw);ro.observe(svg);
-svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)go(g.dataset.id)});
-svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id)}});
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)go(g.dataset.id,true)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id,true)}});
 
-function crumbs(){$('crumbs').innerHTML=trail(focus).map((n,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(n.id)}">${esc(n.label)}</button>`).join('')}
-function lensbar(){const n=N()[focus],L=n.lenses;
+function crumbs(){const f=nd(focus);let t=f.virtual?[N().ether,N().fire,f]:trail(focus);
+ if(fm&&!f.virtual)t=[N().ether,N().fire,...t.slice(1).filter(x=>x.id!=='air'&&x.id!=='fire')];
+ $('crumbs').innerHTML=t.map((n,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(n.id)}" data-keep="1">${esc(n.label)}</button>`).join('')}
+function lensbar(){const n=nd(focus);
+ if(fm){$('lens').innerHTML=focus==='fire'?`<span class="src">Sort by</span><button class="chip${fdim?'':' on'}" data-fdim="0">By subject</button><button class="chip${fdim?' on':''}" data-fdim="1">By dimension</button>`:'';return}
+ const L=n.lenses;
  $('lens').innerHTML=L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]||'your own lens')}</span>`:''}
-function card(){const n=N()[focus],fx=FIXED.includes(n.id),nm=S.names;
- let h=`<div class="tag" style="--c:var(--${n.el})"><i></i>${esc(ELNAME[n.el])}${n.lens?` · ${esc(n.lens)}`:''}</div>
+function card(){const n=nd(focus),fx=FIXED.includes(n.id),nm=S.names;
+ if(n.virtual){$('card').innerHTML=`<div class="tag" style="--c:var(--fire)"><i></i>Fire · by dimension</div><h2 class="ttl" style="padding:4px 0">${esc(n.label)}</h2><h3>Projects</h3><div class="links">${n.items.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(N()[id].label)}</button>`).join('')}</div>`;return}
+ let h=`<div class="tag" style="--c:var(--${n.el})"><i></i>${esc(ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · seen from Fire':''}${n.lens?` · ${esc(n.lens)}`:''}</div>
  <input class="ttl" data-f="label" value="${esc(n.label)}" aria-label="Topic name" ${fx?'readonly':''}>`;
  if(INFO[n.id]){h+=`<p class="def">${esc(INFO[n.id][0])}</p>${INFO[n.id][1].length?`<h3>Sample questions</h3><ol class="qs">${INFO[n.id][1].map(q=>`<li>${esc(q)}</li>`).join('')}</ol>`:''}`}
- else{h+=`<h3>Turn the wheel</h3><ul class="wheel">${['fire','water','air','earth','ether'].map(e=>`<li style="--c:var(--${e})"><b>${ELNAME[e]}</b><span>${esc(WHEEL[e](n.label.toLowerCase()===n.label?n.label:n.label))}</span></li>`).join('')}</ul>`}
+ else{h+=`<h3>Turn the wheel</h3><ul class="wheel">${['fire','water','air','earth','ether'].map(e=>`<li style="--c:var(--${e})"><b>${ELNAME[e]}</b><span>${esc(WHEEL[e](n.label))}${e==='fire'&&!n.proj?' <button class="mini" data-act="toproj">Start a project ↓</button>':''}</span></li>`).join('')}</ul>`}
  if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Ether and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${ELNAME[helpRes]}</b>.</p><div class="row"><button class="chip" data-go="${helpRes}">Open ${ELNAME[helpRes]}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div><h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;h+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)),d=all.filter(x=>x.talked).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
- const kids=kidsAll(n.id).filter(k=>!FIXED.includes(k.id));
+ if(n.id!=='ether'){const pj=kidsAll(n.id).filter(c=>c.proj);
+  h+=`<h3>${n.proj?'Parts of this project':n.id==='fire'?'Projects not filed under a subject':'Our projects here'}</h3><div class="links">${pj.map(c=>`<button class="chip" data-go="${esc(c.id)}">${esc(c.label)}</button>`).join('')||'<span class="src">None yet.</span>'}</div><div class="row"><input id="newproj" placeholder="${n.proj?'A part or a next step':'e.g. a song you\u2019re learning, a poem you\u2019re writing'}"><button class="btn" data-act="proj">Start</button></div>`;
+  if(!fm&&!n.proj&&PS.has(n.id))h+=`<div class="row" style="margin-top:8px"><button class="chip" data-gofire="${esc(n.id)}">See this branch in Fire</button></div>`}
+ const qs=n.qs||[];
+ h+=`<h3>Our questions</h3>${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span>${esc(q)}</span><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="row"><input id="newq" placeholder="A question to come back to"><button class="btn" data-act="q">Add</button></div>`;
+ const kids=kidsAll(n.id).filter(k=>!FIXED.includes(k.id)&&!k.proj);
  if(kids.length&&(!fx||n.id==='ether'))h+=`<h3>Inside</h3><div class="links">${kids.map(k=>`<button class="chip" data-go="${esc(k.id)}">${esc(k.label)}</button>`).join('')}</div>`;
  if(!fx)h+=`<h3>Facets</h3><div class="facets">${FACETS.map(([k,l,p])=>`<label>${l}<input data-ff="${k}" value="${esc(n.f[k]||'')}" placeholder="${esc(p)}"></label>`).join('')}</div>`;
  h+=`<h3>Notes</h3><textarea data-f="note" placeholder="What came up when you talked">${esc(n.note)}</textarea>
  <h3>Raised by</h3><div class="row">${[0,1].map(i=>`<button class="chip${n.by===i?' on':''}" data-by="${i}">${esc(nm[i])}</button>`).join('')}<button class="chip${n.by===''||n.by==null?' on':''}" data-by="">Both / neither</button></div>
  <label class="toggle"><input type="checkbox" id="talked" ${n.talked?'checked':''}> We've talked about this</label>`;
  if(!fx){const L=n.links.filter(id=>N()[id]),chips=a=>a.map(id=>`<span class="lk"><button data-go="${esc(id)}">${esc(N()[id].label)}</button><button data-unlink="${esc(id)}" aria-label="Remove link">×</button></span>`).join('');
-  const draws=n.el==='fire'?L.filter(id=>N()[id].el==='air'):[],proj=n.el==='air'?L.filter(id=>N()[id].el==='fire'):[],other=L.filter(id=>!draws.includes(id)&&!proj.includes(id));
-  if(n.el==='fire')h+=`<h3>Draws on (subjects in Air)</h3><div class="links">${chips(draws)||'<span class="src">Link this project to the subject it draws on.</span>'}</div>`;
+  const th=L.filter(inThemes),draws=n.el==='fire'?L.filter(id=>N()[id].el==='air'&&!th.includes(id)):[],proj=n.el==='air'?L.filter(id=>N()[id].el==='fire'):[],other=L.filter(id=>!draws.includes(id)&&!proj.includes(id)&&!th.includes(id));
+  if(th.length)h+=`<h3>Themes</h3><div class="links">${chips(th)}</div>`;
+  if(n.el==='fire'&&draws.length)h+=`<h3>Also draws on</h3><div class="links">${chips(draws)}</div>`;
   if(proj.length)h+=`<h3>Our projects on this</h3><div class="links">${chips(proj)}</div>`;
   h+=`<h3>Connects to</h3><div class="links">${chips(other)||'<span class="src">No other links yet.</span>'}</div>
  <select id="addlink" aria-label="Link to another topic"><option value="">${n.el==='fire'?'Link to a subject or topic…':'Link to another topic…'}</option>${opts(x=>x.id!==n.id&&!n.links.includes(x.id))}</select>
  <h3>Move to</h3><select id="moveto" aria-label="Move this topic"><option value="">Move inside another topic…</option>${opts(x=>!desc(n.id).includes(x.id)&&x.id!==n.parent)}</select>`}
  const ln=lensOf(n.id);
  h+=`<h3>Add a topic inside ${esc(n.label)}${ln?` (under ${esc(ln)})`:''}</h3><div class="row"><input id="newk" placeholder="e.g. a specific book, painter, project"><button class="btn" data-act="add">Add</button></div>`;
+ const grp=fm?[]:ring(n.id).filter(c=>!FIXED.includes(c.id)&&!c.ref);
+ if(grp.length>=2)h+=`<details class="ins"><summary>Insert a level inside ${esc(n.label)}</summary><input id="lvname" placeholder="Name of the new group, e.g. American folk revival"><div class="checks">${grp.map(c=>`<label><input type="checkbox" class="lvk" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('')}</div><button class="btn" data-act="level">Group the ticked topics</button></details>`;
  if(!fx)h+=`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="del">${delArm?'Tap again to delete this and everything inside':'Delete topic'}</button></div>`;
  h+=`<p class="note">Starts with example topics. Rename, add or delete anything. Changes save on their own and show up on the other phone within a few seconds.</p>`;
  $('card').innerHTML=h}
 function opts(f){return Object.values(N()).filter(x=>x.id!=='ether'&&!x.ref&&f(x)).map(x=>{const p=N()[x.parent];return [x,ELNAME[x.el]+(p&&!FIXED.includes(p.id)?' › '+p.label:'')+' › '+x.label]}).sort((a,b)=>a[1].localeCompare(b[1])).map(([x,l])=>`<option value="${esc(x.id)}">${esc(l)}</option>`).join('')}
 let helpStep=0,helpRes=null;
-function render(){crumbs();lensbar();draw();card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
+function render(){fireIndex();crumbs();lensbar();draw();card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
 
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const n=N()[focus];
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const n=nd(focus);
+ if(t.dataset.fdim!==undefined){fdim=t.dataset.fdim==='1';return render()}
+ if(t.dataset.gofire!==undefined)return go(t.dataset.gofire,'fire');
+ if(!n||n.virtual){if(t.dataset.go!==undefined)return go(t.dataset.go,t.dataset.keep?true:undefined);return}
+ if(t.dataset.act==='toproj'){const i=$('newproj');if(i){i.scrollIntoView({block:'center'});i.focus()}return}
+ if(t.dataset.act==='proj'){const v=$('newproj').value.trim();if(!v)return $('newproj').focus();const id='u'+Date.now().toString(36);N()[id]={id,parent:n.id,label:v,el:'fire',proj:true,note:'',f:{},links:[],by:'',talked:false};mark(id);return go(id)}
+ if(t.dataset.act==='q'){const v=$('newq').value.trim();if(!v)return $('newq').focus();n.qs=(n.qs||[]).concat([v]);mark(n.id);card();const q=$('newq');if(q)q.focus();return}
+ if(t.dataset.delq!==undefined){n.qs=(n.qs||[]).filter((_,i)=>i!==+t.dataset.delq);mark(n.id);return card()}
+ if(t.dataset.act==='level'){const v=$('lvname').value.trim(),ids=[...document.querySelectorAll('.lvk:checked')].map(c=>c.value);if(!v)return $('lvname').focus();if(!ids.length)return;
+  const gid='u'+Date.now().toString(36);N()[gid]={id:gid,parent:n.id,label:v,el:n.el==='ether'&&n.id!=='ether'?'ether':n.el,note:'',f:{},links:[],by:'',talked:false};const l=lensOf(n.id);if(l)N()[gid].lens=l;
+  ids.forEach(id=>{const c=N()[id];if(c){c.parent=gid;delete c.lens}});mark(gid,...ids);return render()}
  if(t.dataset.help){const v=t.dataset.help;if(v==='reset'){helpStep=0;helpRes=null}else if(v==='yes')helpRes=HELP[helpStep][1];else{helpStep++;if(helpStep>=HELP.length)helpRes='none'}return card()}
- if(t.dataset.go!==undefined){if(FIXED.includes(t.dataset.go)){helpStep=0;helpRes=null}return go(t.dataset.go)}
+ if(t.dataset.go!==undefined){if(FIXED.includes(t.dataset.go)){helpStep=0;helpRes=null}return go(t.dataset.go,t.dataset.keep?true:undefined)}
  if(t.dataset.lens!==undefined){n.lensSel=t.dataset.lens;mark(n.id);return render()}
  if(t.dataset.unlink!==undefined){n.links=n.links.filter(x=>x!==t.dataset.unlink);const o=N()[t.dataset.unlink];if(o)o.links=o.links.filter(x=>x!==n.id);mark(n.id,t.dataset.unlink);return render()}
  if(t.dataset.by!==undefined){n.by=t.dataset.by===''?'':+t.dataset.by;mark(n.id);return card()}
- if(t.dataset.act==='add'){const v=$('newk').value.trim();if(!v)return $('newk').focus();const id='u'+Date.now().toString(36);N()[id]={id,parent:n.id,label:v,el:n.el,note:'',f:{},links:[],by:'',talked:false};const l=lensOf(n.id);if(l)N()[id].lens=l;mark(id);return render()}
+ if(t.dataset.act==='add'){const v=$('newk').value.trim();if(!v)return $('newk').focus();const id='u'+Date.now().toString(36);N()[id]={id,parent:n.id,label:v,el:n.el,note:'',f:{},links:[],by:'',talked:false};if(n.proj)N()[id].proj=true;const l=lensOf(n.id);if(l&&!n.proj)N()[id].lens=l;mark(id);return render()}
  if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
-document.addEventListener('input',e=>{const t=e.target,n=N()[focus];
+document.addEventListener('input',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.f){n[t.dataset.f]=t.value;mark(n.id)}
  else if(t.dataset.ff){n.f[t.dataset.ff]=t.value;mark(n.id)}
  else if(t.id==='n0'||t.id==='n1'){S.names[+t.id[1]]=t.value||(t.id==='n0'?'One':'Two');markNames()}});
-document.addEventListener('change',e=>{const t=e.target,n=N()[focus];
+document.addEventListener('change',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.f==='label'){if(!t.value.trim()){t.value=n.label='Untitled';mark(n.id)}crumbs();draw()}
  if(t.id==='talked'){n.talked=t.checked;mark(n.id);draw();if(focus!=='ether')return}
  if(t.id==='addlink'&&t.value){const o=N()[t.value];n.links.push(o.id);if(!o.links.includes(n.id))o.links.push(n.id);mark(n.id,o.id);card()}
- if(t.id==='moveto'&&t.value){const np=N()[t.value];n.parent=np.id;delete n.lens;const l=lensOf(np.id);if(l)n.lens=l;desc(n.id).forEach(id=>N()[id].el=np.el);mark(...desc(n.id));render()}
+ if(t.id==='moveto'&&t.value){const np=N()[t.value];n.parent=np.id;delete n.lens;const l=lensOf(np.id);if(l)n.lens=l;desc(n.id).forEach(id=>N()[id].el=N()[id].proj?'fire':np.el);mark(...desc(n.id));render()}
  if(t.id==='n0'||t.id==='n1')card()});
-document.addEventListener('keydown',e=>{if(e.target.id==='newk'&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-act=add]').click()}});
+document.addEventListener('keydown',e=>{const K={newk:'add',newproj:'proj',newq:'q'}[e.target.id];if(K&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${K}]`).click()}});
 $('q').addEventListener('input',()=>{const v=$('q').value.trim().toLowerCase(),r=$('res');if(!v){r.hidden=true;return}
  const m=Object.values(N()).filter(n=>n.label.toLowerCase().includes(v)).slice(0,6);
  r.innerHTML=m.map(n=>`<button data-go="${esc(n.id)}">${esc(ELNAME[n.el])} › ${esc(n.label)}</button>`).join('')||'<button disabled>No match</button>';r.hidden=false});
@@ -364,25 +413,46 @@ $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.
  if(!confirm(`Replace the whole shared map with “${f.name}”? This changes it for both of you. Export the current map first if you might want it back.`))return;
  status('saving');try{const r=await req('PUT',{replace:data});if(denied(r))return;
   if(!r.ok){const j=await r.json().catch(()=>({}));return alert('Import failed: '+(j.error||r.status))}
-  pend={};pendNames=false;S=data;ver=(await r.json()).version;cache();upgradeFire();focus='ether';render();status('saved')}
+  pend={};pendNames=false;S=data;ver=(await r.json()).version;cache();upgradeV3();focus='ether';render();status('saved')}
  catch(err){status('error')}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js',{scope:'/'}).catch(()=>{});
-// Fire is sorted by the same five dimensions as the arts in Air (1 flat ... 5 stillness).
-// Maps saved before this existed get the dimension topics added once, with the starter
-// projects moved into them; each Fire dimension links to its twin under Air › Arts & Letters.
-function upgradeFire(){
- if(!N().fire||N()['fire-d1'])return;
- const ch=[],mk=(id,parent,label)=>{N()[id]={id,parent,label,el:'fire',note:'',f:{},links:[],by:'',talked:false};ch.push(id)};
- const D=[['fire-d1','fire','1 · Text & image'],['fire-d2','fire','2 · Moving image'],['fire-d3','fire','3 · Form in space'],['fire-d4','fire','4 · Live & lived'],
-  ['fire-d4a','fire-d4','Theater, music & dance'],['fire-d4b','fire-d4','Sport & games'],['fire-d4c','fire-d4','Installations & landscapes'],['fire-d5','fire','5 · Stillness']];
- const home={'Writing':'fire-d1','Photography':'fire-d1','Cooking':'fire-d3','Music-making':'fire-d4a'};
- const old=kidsAll('fire');
- D.forEach(d=>mk(...d));
- old.forEach(n=>{const h=home[n.label];if(h){n.parent=h;ch.push(n.id)}});
- D.forEach(([id,,label])=>{const t=Object.values(N()).find(n=>n.el==='air'&&n.label===label&&!n.ref);
-  if(t){N()[id].links.push(t.id);t.links=t.links||[];if(!t.links.includes(id)){t.links.push(id);ch.push(t.id)}}});
- mark(...ch)}
-upgradeFire();
+// One-time upgrades for maps saved before Fire shared Air's tree and Ether had Themes.
+// Each part checks for itself, so running it again changes nothing; two phones running it at
+// once produce the same topics (fixed ids), so their saves agree.
+function upgradeV3(){
+ if(!N().fire||!N().ether)return;
+ const ch=[],A=()=>Object.values(N()),T=(id,parent,label,o={})=>{if(!N()[id]){N()[id]=Object.assign({id,parent,label,el:N()[parent].el,note:'',f:{},links:[],by:'',talked:false},o);ch.push(id)}return id};
+ const link=(a,b)=>{if(!N()[a]||!N()[b])return;if(!N()[a].links.includes(b)){N()[a].links.push(b);ch.push(a)}if(!N()[b].links.includes(a)){N()[b].links.push(a);ch.push(b)}};
+ // 1. Old Fire topics become projects under the Air subject they linked to.
+ const old=desc('fire').slice(1).map(id=>N()[id]).filter(n=>n&&!n.proj);
+ const hadKids=new Set(old.filter(n=>kidsAll(n.id).length).map(n=>n.id));
+ old.forEach(n=>{const t=n.links.find(id=>N()[id]&&N()[id].el==='air'&&!N()[id].proj);
+  if(t){n.parent=t;delete n.lens;n.links=n.links.filter(x=>x!==t);N()[t].links=N()[t].links.filter(x=>x!==n.id);ch.push(t);
+   const rn={Photography:'Our photography',Cooking:'Our cooking'}[n.label];if(rn)n.label=rn}
+  n.proj=true;n.el='fire';ch.push(n.id)});
+ old.forEach(n=>{if(hadKids.has(n.id)&&!kidsAll(n.id).length&&!n.note&&!n.links.length){delete N()[n.id];ch.push(n.id)}});
+ // 2. Themes in Ether, from the literary-topics list (Big questions fold in).
+ if(!A().some(n=>n.themes)){
+  let bq=A().find(n=>n.parent==='ether'&&n.label==='Big questions');
+  if(!bq)bq=N()[T('themes','ether','Themes & big questions')];
+  bq.themes=true;bq.label='Themes & big questions';ch.push(bq.id);
+  const G=[['th-1','Identity, self & growth',['Coming of age: innocence vs. experience','Identity & self-discovery','Memory, nostalgia & time','Ambition, pride & downfall','Inner vs. outer self']],
+   ['th-2','Relationships & family',['Love, desire & heartbreak','Family & generational cycles','Friendship, loyalty & trust','Betrayal, revenge & forgiveness','Loneliness & belonging']],
+   ['th-3','Society, power & justice',['Power & corruption','Freedom vs. oppression','Class & inequality','Race, gender & heritage','Justice & moral choice','The individual vs. society']],
+   ['th-4','Existential questions',['Life, death & mortality','Fate vs. free will','Good vs. evil','Faith & the search for meaning','Hope, despair & survival']],
+   ['th-5','World, nature & technology',['War & its aftermath','Nature vs. society','Nature vs. nurture','Is nature mute?','Intelligence: human, animal, machine','Science, technology & progress','Tradition vs. change','Art & the power of language']]];
+  const qs=kidsAll(bq.id);
+  G.forEach(([gid,gl,items])=>{T(gid,bq.id,gl);items.forEach((l,i)=>T(gid+'-'+(i+1),gid,l))});
+  qs.forEach(q=>{q.parent='th-4';ch.push(q.id)})}
+ // 3. The examples from our conversations.
+ const fic=A().find(n=>n.el==='air'&&n.label==='Fiction'),sf=fic&&kidsAll(fic.id).find(n=>n.label==='Science fiction');
+ if(sf&&!N()['ex-cot']){T('ex-cot',sf.id,'Children of Time',{note:'Adrian Tchaikovsky (2015).'});link('ex-cot','th-5-5');link('ex-cot','th-5-4')}
+ const poe=A().find(n=>n.el==='air'&&n.label==='Poetry');
+ if(poe)T('ex-tree',poe.id,'My tree epic poem',{el:'fire',proj:true});
+ const mus=A().find(n=>n.el==='air'&&n.label==='Music'&&!n.ref);
+ if(mus&&!N()['ex-folk']){T('ex-folk',mus.id,'Folk');T('ex-dylan','ex-folk','Bob Dylan');T('ex-chron','ex-dylan','Chronicles: Volume One (memoir)');T('ex-dylan-song','ex-dylan','Learning a Dylan song',{el:'fire',proj:true})}
+ if(ch.length)mark(...new Set(ch))}
+upgradeV3();
 render();
 load();
 }
