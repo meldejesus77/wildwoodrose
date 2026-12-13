@@ -142,6 +142,18 @@ input.date{font:inherit;font-size:18px;padding:10px;border:2px solid #E5E7EB;bor
 .prize{background:#F4ECFF;border-radius:16px;padding:12px 14px;margin-top:10px;font-size:16px;line-height:1.4}
 .text{font:inherit;font-size:18px;padding:10px;border:2px solid #E5E7EB;border-radius:12px;width:100%;background:#fff;color:var(--ink)}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:8}
+/* danger zones */
+.card.danger{background:#FFF1F0;outline:4px solid var(--red);box-shadow:0 0 0 8px rgba(229,72,77,.15),0 4px 0 rgba(31,42,68,.08)}
+.dz-band{margin:-18px -18px 12px;padding:8px;border-radius:24px 24px 0 0;color:#fff;font-weight:800;text-align:center;letter-spacing:1px;
+  background:repeating-linear-gradient(-45deg,#1F2A44 0 14px,#E5484D 14px 28px)}
+.dz-intro{background:#1F2A44;color:#fff;text-align:center;border-radius:24px;padding:26px 18px;margin:16px 0;box-shadow:0 0 0 6px #E5484D,0 0 40px rgba(229,72,77,.6);animation:dzpulse 1s ease-in-out infinite}
+.dz-intro .big{font-size:76px;line-height:1;animation:dzshake .5s infinite}
+.dz-intro h2{color:#FFC93C;font-size:34px;letter-spacing:2px;margin:8px 0}
+.dz-intro p{font-size:18px;margin:8px 0;line-height:1.4}
+.dz-rules{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.dz-rules span{background:rgba(255,255,255,.12);border-radius:999px;padding:7px 12px;font-size:15px;font-weight:600}
+@keyframes dzpulse{50%{box-shadow:0 0 0 6px #E5484D,0 0 70px rgba(229,72,77,.9)}}
+@keyframes dzshake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 body:not(.has-mic) .needs-mic{display:none}
 body.has-mic .nomic{display:none}
 .pop{animation:pop .35s ease-out}
@@ -211,13 +223,15 @@ const BADGES = [
   ['golden','🎁','Golden Day','All 5 daily goals in one day'],
   ['week','🏆','Weekly Trophy','Win a weekly trophy'],
   ['month','🌟','Month Champion','Win 4 weekly trophies in a month'],
+  ['danger','⚠️','Danger Survivor','Beat a Danger Zone'],
+  ['danger10','🛡️','Fearless','Beat 10 Danger Zones'],
   ...LISTS.map(l => ['done-'+l.id, l.emoji, l.name+' Master', 'Finish the '+l.name])
 ];
 
 // ---------- saved progress (this device only) ----------
 const KEY = 'josefina.spellingBee.v1';
 const API = '/api/josefina/progress/spelling-bee';
-const defaults = () => ({levels:{}, list:FIRST, method:'type', honey:0, owned:['none'], wearing:'none', stars:{}, badges:[], streak:0, last:'', bestCombo:0, beeDate:'', muted:false, log:{}, chest:{}, weeks:{}, months:{}, weekTarget:15, reward:'Locopop visit', savedAt:0});
+const defaults = () => ({levels:{}, list:FIRST, method:'type', honey:0, owned:['none'], wearing:'none', stars:{}, badges:[], streak:0, last:'', bestCombo:0, dangerWins:0, beeDate:'', muted:false, log:{}, chest:{}, weeks:{}, months:{}, weekTarget:15, reward:'Locopop visit', savedAt:0});
 let S = defaults();
 try { const raw = localStorage.getItem(KEY); if (raw) Object.assign(S, JSON.parse(raw)); } catch(e) {}
 function normalize(){ if (!WORLDS[S.list]) S.list = FIRST; if (!WORLDS[S.main] || WORLDS[S.main].side) S.main = WORLDS[S.list].side ? FIRST : S.list; }
@@ -336,6 +350,7 @@ const SFX = {
   good: () => tone([[660,0,.14],[990,.11,.22]]),
   bad: () => tone([[260,0,.18,'triangle'],[200,.15,.25,'triangle']]),
   win: () => tone([[523,0,.16],[659,.14,.16],[784,.28,.16],[1047,.42,.4]]),
+  alarm: () => tone([[880,0,.13,'square'],[660,.16,.13,'square'],[880,.32,.13,'square'],[660,.48,.2,'square']]),
   coin: () => tone([[988,0,.07],[1319,.06,.16]])
 };
 function confetti(){
@@ -609,11 +624,23 @@ function renderStudy(){
 function startGame(type, words, node){
   G = {type, node, queue: type==='boss' ? shuffle(words.slice()).slice(0,10) : shuffle(words.slice()), i:0, hearts:3, combo:0, earned:0, firstRight:0, missed:[], reask:false, results:{}};
   G.count = G.queue.length;
+  G.danger = pickDanger(type, G.queue.length); G.noRedo = [];
   go('play'); setWord();
 }
+// Danger Zones: a surprise word with no do-over. They only appear in map stops
+// (most stops get one, never on the first word) and Queen Bee Challenges (two).
+// Practice rounds never have them.
+const DANGER_BONUS = 3;   // honey multiplier for beating one
+function pickDanger(type, n){
+  if (n < 3 || (type !== 'level' && type !== 'boss')) return [];
+  const want = type === 'boss' ? 2 : (Math.random() < 0.7 ? 1 : 0);
+  return shuffle(Array.from({length:n-1}, (_,k) => k+1)).slice(0, want);
+}
+const inDanger = () => !G.reask && (G.danger || []).includes(G.i);
 function setWord(){
   Object.assign(G, {cur:G.queue[G.i], phase:'ask', showDef:false, showSent:false, peek:false, revealed:false, attempt:null, gain:0});
   dictFinal = ''; dictPartial = '';
+  if (inDanger()) { G.phase = 'dzintro'; render(); window.scrollTo(0,0); SFX.alarm(); return; }
   render(); window.scrollTo(0,0); speakWord(G.cur);
 }
 const method = () => S.method==='mic' && !dict ? 'type' : S.method;
@@ -641,21 +668,38 @@ function gameHead(){
 function renderPlay(){
   const x = G.cur;
   let body = '';
-  if (G.phase === 'ask' || G.phase === 'fix') {
-    body = `<div class="card pop">
+  const dz = inDanger();
+  if (G.phase === 'dzintro') {
+    body = `<div class="dz-intro pop"><div class="big">⚠️</div><h2>DANGER ZONE!</h2>
+      <p>This word has <b>no do-overs</b>. Listen carefully and take your time.</p>
+      <div class="dz-rules"><span>✅ Right: ${DANGER_BONUS}× honey</span><span>❌ Wrong: no second try</span></div>
+      <button class="go redb" data-a="dzready">I’m ready! 💪</button></div>`;
+  } else if (G.phase === 'ask' || G.phase === 'fix') {
+    body = `<div class="card pop ${dz && G.phase==='ask' ? 'danger' : ''}">
+      ${dz && G.phase==='ask' ? '<div class="dz-band">⚠️ DANGER ZONE · NO DO-OVERS ⚠️</div>' : ''}
       <p class="lab">${G.phase==='fix' ? 'Now spell it again — you’ve got this!' : 'Listen, then spell the word'}</p>
       <button class="speakbig" data-a="sayword" aria-label="Hear the word">🔊</button>
       <div class="row3"><button class="chip" data-a="saydef">Definition</button><button class="chip" data-a="saysent">Sentence</button><button class="chip" data-a="sayword">Say it again</button></div>
       ${G.showDef ? `<p class="def">📘 ${esc(x.d)}</p>` : ''}${G.showSent ? `<p class="def">💬 ${blank(x)}</p>` : ''}
       ${answerArea()}
-      ${method()!=='helper' ? `<button class="peek" data-a="peek">${G.peek ? 'Helper: <b>'+esc(x.w)+'</b> (tap to hide)' : '👀 Helper peek (if the sound doesn’t play)'}</button>` : ''}</div>`;
+      ${method()!=='helper' && !dz ? `<button class="peek" data-a="peek">${G.peek ? 'Helper: <b>'+esc(x.w)+'</b> (tap to hide)' : '👀 Helper peek (if the sound doesn’t play)'}</button>` : ''}</div>`;
   } else if (G.phase === 'right' || G.phase === 'fixed') {
-    body = `<div class="card pop"><div class="emoji">${G.phase==='right' ? (G.combo>=3 ? '🔥' : '🎉') : '💪'}</div>
-      <h2>${G.phase==='right' ? (G.combo>=3 ? `${G.combo} in a row!` : praise()) : 'Great fix!'}</h2>
+    const beat = G.phase === 'right' && dz;
+    body = `<div class="card pop"><div class="emoji">${beat ? '🛡️' : G.phase==='right' ? (G.combo>=3 ? '🔥' : '🎉') : '💪'}</div>
+      <h2>${beat ? 'You survived the Danger Zone!' : G.phase==='right' ? (G.combo>=3 ? `${G.combo} in a row!` : praise()) : 'Great fix!'}</h2>
+      ${beat ? `<p class="small">${DANGER_BONUS}× honey for being brave!</p>` : ''}
       ${G.gain ? `<div class="gain">+${G.gain} 🍯</div>` : ''}
       <div class="word">${esc(x.w)}</div>${pills(x)}
       ${G.phase==='fixed' && !G.reask && G.type!=='boss' ? '<p class="small">We’ll ask this one again at the end.</p>' : ''}
       <button class="go" data-a="next">Next word →</button></div>`;
+  } else if (G.phase === 'dzlost') {
+    const out = G.type==='boss' && G.hearts <= 0;
+    body = `<div class="card shake danger"><div class="dz-band">⚠️ DANGER ZONE ⚠️</div><div class="emoji">💥</div><h2>The Danger Zone got this one!</h2>
+      ${G.attempt ? diffHTML(G.attempt, x.w) : `<div class="word">${esc(x.w)}</div>`}
+      ${pills(x)}${tipBox(x)}
+      <p class="small">No do-over this time, but it’ll be waiting for you in the 🔧 Fix-it Garden.</p>
+      <div class="row3"><button class="chip" data-a="spellout">🔤 Spell it to me</button><button class="chip" data-a="sayword">🔊 Say it</button></div>
+      ${out ? `<button class="go purple" data-a="finish">See how you did</button>` : `<button class="go" data-a="next">Next word →</button>`}</div>`;
   } else if (G.phase === 'wrong') {
     const out = G.type==='boss' && G.hearts <= 0;
     body = `<div class="card shake"><div class="emoji">🐝</div><h2>${G.attempt === null ? 'Let’s learn this one' : 'So close! Let’s learn it.'}</h2>
@@ -691,6 +735,7 @@ function judge(v){
     if (ok) {
       S.levels[x.w] = lvl(x.w) + 1; G.combo++;
       G.gain = PRACTICE.includes(G.type) ? 5 : 10 + Math.min(G.combo-1, 5) * 2;
+      if (inDanger()) { G.gain *= DANGER_BONUS; S.dangerWins = (S.dangerWins || 0) + 1; award('danger'); if (S.dangerWins >= 10) award('danger10'); SFX.win(); confetti(); }
       G.earned += G.gain; S.honey += G.gain;
       if (!G.reask) { G.firstRight++; G.results[x.w] = 'ok'; }
       if (G.combo > S.bestCombo) S.bestCombo = G.combo;
@@ -700,7 +745,8 @@ function judge(v){
       S.levels[x.w] = 0; G.combo = 0;
       if (!G.reask) { G.results[x.w] = 'miss'; if (!PRACTICE.includes(G.type)) G.hearts--; }
       if (!G.missed.includes(x)) G.missed.push(x);
-      G.phase = 'wrong'; SFX.bad();
+      if (inDanger()) { G.noRedo.push(x); G.phase = 'dzlost'; } else G.phase = 'wrong';
+      SFX.bad();
     }
     save();
   } else { G.phase = ok ? 'fixed' : 'wrong'; if (ok) SFX.good(); }
@@ -709,7 +755,8 @@ function judge(v){
 function nextWord(){
   G.i++;
   if (G.i >= G.queue.length) {
-    if (G.type !== 'boss' && !G.reask && G.missed.length) { G.queue = shuffle(G.missed.slice()); G.i = 0; G.reask = true; }
+    const redo = G.missed.filter(m => !(G.noRedo || []).includes(m));
+    if (G.type !== 'boss' && !G.reask && redo.length) { G.queue = shuffle(redo); G.i = 0; G.reask = true; }
     else return finish();
   }
   setWord();
@@ -843,6 +890,7 @@ const ACT = {
   saydef: () => { G.showDef = true; render(); speak(G.cur.d); },
   saysent: () => { G.showSent = true; render(); speak(G.cur.s); },
   peek: () => { G.peek = !G.peek; render(); },
+  dzready: () => { G.phase = 'ask'; render(); window.scrollTo(0,0); speakWord(G.cur); },
   method: b => { stopMic(); S.method = b.dataset.v; save(); render(); },
   mic: micClick,
   check: () => { const v = answerOf(); if (!v) { toast('Spell the word first!'); return; } stopMic(); judge(v); },
