@@ -55,6 +55,36 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+model LessonSession {
+  id          String         @id @default(cuid())
+  userId      String
+  slug        String
+  startedAt   DateTime       @default(now())
+  completedAt DateTime?
+  answers     LessonAnswer[]
+  notes       LessonNote[]
+}
+
+model LessonAnswer {
+  id             String        @id @default(cuid())
+  sessionId      String
+  questionIndex  Int
+  questionText   String        @db.Text
+  userAnswer     String        @db.Text
+  claudeResponse String?       @db.Text
+  createdAt      DateTime      @default(now())
+  session        LessonSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model LessonNote {
+  id             String        @id @default(cuid())
+  sessionId      String
+  noteText       String        @db.Text
+  claudeResponse String?       @db.Text
+  createdAt      DateTime      @default(now())
+  session        LessonSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
 // Josefina's learning apps. One row per app (e.g. "spelling-bee"), holding that
 // app's whole progress blob. New apps or word lists need no schema change.
 // NOTE: this database is shared with the household app, whose schema does not

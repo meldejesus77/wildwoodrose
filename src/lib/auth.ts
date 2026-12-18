@@ -11,6 +11,13 @@ export const {
   handlers,
 } = NextAuth({
   ...authConfig,
+  callbacks: {
+    ...authConfig.callbacks,
+    async session({ session, token }) {
+      if (token.sub) session.user.id = token.sub
+      return session
+    },
+  },
   providers: [
     Credentials({
       async authorize(credentials) {
