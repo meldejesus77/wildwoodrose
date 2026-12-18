@@ -68,7 +68,6 @@ export default async function LessonPage({ params }: Props) {
 
       <LessonInteractive
         questions={lesson.questions}
-        questionText={lesson.questions}
         existingAnswers={existingAnswers.map((a) => ({
           questionIndex: a.questionIndex,
           userAnswer: a.userAnswer,

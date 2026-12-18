@@ -1,5 +1,7 @@
 'use server'
 
+import { redirect } from 'next/navigation'
+import { auth } from '@/lib/auth'
 import { askClaude } from '@/lib/claude'
 import prisma from '@/lib/prisma'
 
@@ -12,7 +14,15 @@ type Params = {
 }
 
 export async function submitAnswer(params: Params): Promise<string> {
+  const session = await auth()
+  if (!session?.user?.id) redirect('/login')
+
   const { sessionId, questionIndex, questionText, userAnswer, lessonContext } = params
+
+  const lessonSession = await prisma.lessonSession.findUnique({ where: { id: sessionId } })
+  if (!lessonSession || lessonSession.userId !== session.user.id) {
+    throw new Error('Session not found or access denied.')
+  }
 
   const system = `You are a study tutor helping a software engineer learn the Osmosis codebase.
 The lesson material is below. Your job is to review the student's answer to a quiz question,

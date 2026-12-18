@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Stack, Text, Textarea, Button, Paper, Group } from '@mantine/core'
+import { Stack, Text, Textarea, Button, Paper, Alert } from '@mantine/core'
 import { submitNote } from '../_actions/submitNote'
 
 type NoteEntry = {
@@ -20,10 +20,12 @@ export default function NotesSection({ sessionId, lessonContext, existingNotes }
   const [notes, setNotes] = useState<NoteEntry[]>(existingNotes)
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleSave() {
     if (!draft.trim()) return
     setLoading(true)
+    setError(null)
     try {
       const response = await submitNote({
         sessionId,
@@ -36,6 +38,8 @@ export default function NotesSection({ sessionId, lessonContext, existingNotes }
         ...prev,
       ])
       setDraft('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save note — please try again.')
     } finally {
       setLoading(false)
     }
@@ -55,6 +59,7 @@ export default function NotesSection({ sessionId, lessonContext, existingNotes }
         <Button onClick={handleSave} loading={loading} disabled={!draft.trim()} size="sm" w="fit-content">
           Save note
         </Button>
+        {error && <Alert color="red" radius="sm">{error}</Alert>}
       </Stack>
       {notes.length > 0 && (
         <Stack gap="sm">

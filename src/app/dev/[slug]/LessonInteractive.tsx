@@ -20,7 +20,6 @@ type NoteEntry = {
 
 type Props = {
   questions: string[]
-  questionText: string[]
   existingAnswers: ExistingAnswer[]
   existingNotes: NoteEntry[]
   sessionId: string
@@ -30,7 +29,6 @@ type Props = {
 
 export default function LessonInteractive({
   questions,
-  questionText,
   existingAnswers,
   existingNotes,
   sessionId,
@@ -43,7 +41,7 @@ export default function LessonInteractive({
     <Stack gap="xl">
       <QuizSection
         questions={questions}
-        questionText={questionText}
+        questionText={questions}
         existingAnswers={existingAnswers}
         sessionId={sessionId}
         lessonContext={lessonContext}

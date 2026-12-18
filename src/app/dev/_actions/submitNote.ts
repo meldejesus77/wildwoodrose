@@ -1,5 +1,7 @@
 'use server'
 
+import { redirect } from 'next/navigation'
+import { auth } from '@/lib/auth'
 import { askClaude } from '@/lib/claude'
 import prisma from '@/lib/prisma'
 
@@ -11,7 +13,15 @@ type Params = {
 }
 
 export async function submitNote(params: Params): Promise<string | null> {
+  const session = await auth()
+  if (!session?.user?.id) redirect('/login')
+
   const { sessionId, noteText, lessonContext, callClaude } = params
+
+  const lessonSession = await prisma.lessonSession.findUnique({ where: { id: sessionId } })
+  if (!lessonSession || lessonSession.userId !== session.user.id) {
+    throw new Error('Session not found or access denied.')
+  }
 
   let claudeResponse: string | null = null
 
@@ -26,7 +36,8 @@ ${lessonContext}`
     try {
       claudeResponse = await askClaude(system, noteText)
     } catch {
-      claudeResponse = null
+      await prisma.lessonNote.create({ data: { sessionId, noteText, claudeResponse: null } })
+      throw new Error('Claude unavailable — your note was saved, but no response was generated.')
     }
   }
 

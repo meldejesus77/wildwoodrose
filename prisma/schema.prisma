@@ -55,6 +55,13 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
+model ExploreMap {
+  id        String   @id
+  data      Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
 model LessonSession {
   id          String         @id @default(cuid())
   userId      String

@@ -8,20 +8,25 @@ export default async function ProgressPage() {
   const session = await auth()
   if (!session?.user?.id) redirect('/login')
 
-  const completedSessions = await prisma.lessonSession.findMany({
-    where: { userId: session.user.id, completedAt: { not: null } },
-    include: { answers: { orderBy: { questionIndex: 'asc' } }, notes: { orderBy: { createdAt: 'asc' } } },
-    orderBy: { completedAt: 'desc' },
-  })
+  const [completedSessions, allNotes] = await Promise.all([
+    prisma.lessonSession.findMany({
+      where: { userId: session.user.id, completedAt: { not: null } },
+      include: { answers: { orderBy: { questionIndex: 'asc' } } },
+      orderBy: { completedAt: 'desc' },
+    }),
+    prisma.lessonNote.findMany({
+      where: { session: { userId: session.user.id } },
+      include: { session: { select: { slug: true } } },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ])
 
   const allMetas = getAllLessons()
   const titleMap = Object.fromEntries(allMetas.map((m) => [m.slug, m.title]))
 
-  const openQuestions = completedSessions.flatMap((s) =>
-    s.notes
-      .filter((n) => n.noteText.trim().endsWith('?'))
-      .map((n) => ({ ...n, slug: s.slug, title: titleMap[s.slug] ?? s.slug }))
-  )
+  const openQuestions = allNotes
+    .filter((n) => n.noteText.trim().endsWith('?'))
+    .map((n) => ({ ...n, slug: n.session.slug, title: titleMap[n.session.slug] ?? n.session.slug }))
 
   const groupedQuestions = openQuestions.reduce<Record<string, typeof openQuestions>>(
     (acc, q) => {
