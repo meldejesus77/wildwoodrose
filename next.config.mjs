@@ -16,6 +16,7 @@ const nextConfig = {
     APP_URL: process.env.APP_URL ?? '',
     // Explore map (/explore/conversation): the two accounts allowed to use it, comma-separated.
     EXPLORE_EMAILS: process.env.EXPLORE_EMAILS ?? '',
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY ?? '',
   },
 };
 
