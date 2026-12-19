@@ -66,14 +66,15 @@ export function getLesson(slug: string): ParsedLesson {
     })
   }
 
-  // Parse ## Quiz block → individual questions
+  // Parse ## Quiz block → individual questions (strip <details> answer hints)
   const quizMatch = content.match(/## Quiz([\s\S]*)/)
   const questions: string[] = []
   if (quizMatch) {
     const quizBody = quizMatch[1]
     const qParts = quizBody.split(/\*\*Q\d+\.\*\*/).filter((s) => s.trim())
     for (const q of qParts) {
-      questions.push(q.trim())
+      const stripped = q.replace(/<details>[\s\S]*?<\/details>/gi, '').trim()
+      questions.push(stripped)
     }
   }
 

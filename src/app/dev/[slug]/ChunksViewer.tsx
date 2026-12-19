@@ -1,6 +1,7 @@
 'use client'
 
 import { Accordion, Text } from '@mantine/core'
+import ReactMarkdown from 'react-markdown'
 
 type Chunk = {
   index: number
@@ -21,7 +22,18 @@ export default function ChunksViewer({ chunks }: Props) {
             <Text fw={500}>Chunk {chunk.index} — {chunk.title}</Text>
           </Accordion.Control>
           <Accordion.Panel>
-            <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>{chunk.content}</Text>
+            <ReactMarkdown
+              components={{
+                p: ({ children }) => <Text size="sm" mb="xs">{children}</Text>,
+                strong: ({ children }) => <strong>{children}</strong>,
+                ol: ({ children }) => <ol style={{ paddingLeft: '1.25rem', marginTop: 4, marginBottom: 4 }}>{children}</ol>,
+                ul: ({ children }) => <ul style={{ paddingLeft: '1.25rem', marginTop: 4, marginBottom: 4 }}>{children}</ul>,
+                li: ({ children }) => <li style={{ fontSize: '0.875rem', marginBottom: 2 }}>{children}</li>,
+                code: ({ children }) => <code style={{ fontSize: '0.8rem', background: 'var(--mantine-color-gray-1)', padding: '1px 4px', borderRadius: 3 }}>{children}</code>,
+              }}
+            >
+              {chunk.content}
+            </ReactMarkdown>
           </Accordion.Panel>
         </Accordion.Item>
       ))}
