@@ -64,22 +64,7 @@ export default async function LessonPage({ params }: Props) {
         ))}
       </Accordion>
 
-      <LessonInteractive
-        questions={lesson.questions}
-        existingAnswers={existingAnswers.map((a) => ({
-          questionIndex: a.questionIndex,
-          userAnswer: a.userAnswer,
-          claudeResponse: a.claudeResponse,
-        }))}
-        existingNotes={existingNotes.map((n) => ({
-          text: n.noteText,
-          response: n.claudeResponse,
-          createdAt: n.createdAt.toISOString(),
-        }))}
-        sessionId={sessionId}
-        lessonContext={lesson.raw}
-        initialAnsweredCount={answeredCount}
-      />
+      <div data-testid="lesson-stub">quiz placeholder</div>
     </Stack>
   )
 }
