@@ -1,9 +1,10 @@
 import { notFound, redirect } from 'next/navigation'
-import { Accordion, Badge, Group, Stack, Text, Title, Anchor } from '@mantine/core'
+import { Badge, Group, Stack, Text, Title } from '@mantine/core'
 import { auth } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getLesson } from '@/lib/lessons'
 import { createSession } from '../_actions/createSession'
+import ChunksViewer from './ChunksViewer'
 import LessonInteractive from './LessonInteractive'
 
 export const dynamic = 'force-dynamic'
@@ -51,20 +52,24 @@ export default async function LessonPage({ params }: Props) {
         )}
       </Stack>
 
-      <Accordion multiple defaultValue={lesson.chunks.map((_, i) => String(i))}>
-        {lesson.chunks.map((chunk, i) => (
-          <Accordion.Item key={i} value={String(i)}>
-            <Accordion.Control>
-              <Text fw={500}>Chunk {chunk.index} — {chunk.title}</Text>
-            </Accordion.Control>
-            <Accordion.Panel>
-              <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>{chunk.content}</Text>
-            </Accordion.Panel>
-          </Accordion.Item>
-        ))}
-      </Accordion>
+      <ChunksViewer chunks={lesson.chunks} />
 
-      <div data-testid="lesson-stub">quiz placeholder</div>
+      <LessonInteractive
+        questions={lesson.questions}
+        existingAnswers={existingAnswers.map((a) => ({
+          questionIndex: a.questionIndex,
+          userAnswer: a.userAnswer,
+          claudeResponse: a.claudeResponse,
+        }))}
+        existingNotes={existingNotes.map((n) => ({
+          text: n.noteText,
+          response: n.claudeResponse,
+          createdAt: n.createdAt.toISOString(),
+        }))}
+        sessionId={sessionId}
+        lessonContext={lesson.raw}
+        initialAnsweredCount={answeredCount}
+      />
     </Stack>
   )
 }
