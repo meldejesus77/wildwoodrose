@@ -2,16 +2,14 @@ import { notFound, redirect } from 'next/navigation'
 import { Accordion, Badge, Group, Stack, Text, Title, Anchor } from '@mantine/core'
 import { auth } from '@/lib/auth'
 import prisma from '@/lib/prisma'
-import { getLesson, getLessonSlugs } from '@/lib/lessons'
+import { getLesson } from '@/lib/lessons'
 import { createSession } from '../_actions/createSession'
 import LessonInteractive from './LessonInteractive'
 
+export const dynamic = 'force-dynamic'
+
 type Props = {
   params: Promise<{ slug: string }>
-}
-
-export async function generateStaticParams() {
-  return getLessonSlugs().map((slug) => ({ slug }))
 }
 
 export default async function LessonPage({ params }: Props) {
