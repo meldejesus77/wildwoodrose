@@ -6,6 +6,7 @@ import { Badge, Card, SimpleGrid, Text, Title, Button, Group, Stack } from '@man
 import { auth } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getAllLessons } from '@/lib/lessons'
+import DbPrewarm from './DbPrewarm'
 
 type LessonStatus = 'not-started' | 'in-progress' | 'complete'
 
@@ -36,6 +37,7 @@ export default async function DevPage() {
 
   return (
     <Stack p="xl" gap="xl">
+      <DbPrewarm />
       <Title order={2}>Dev Learning</Title>
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
         {lessons.map((lesson) => {
