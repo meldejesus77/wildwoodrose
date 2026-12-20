@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Badge, Card, SimpleGrid, Text, Title, Button, Group, Stack } from '@mantine/core'
