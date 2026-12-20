@@ -14,6 +14,17 @@ Under the hood, each index is split into **shards**. A shard is a self-contained
 
 The core data structure that makes full-text search fast is the **inverted index**. Rather than storing "document A contains word X," Elasticsearch stores "word X appears in documents A, C, D." This reversal lets it jump directly to the document list for any term — O(1) lookup instead of a full scan.
 
+```diagram
+Index → Shard 1: primary
+Index → Shard 2: primary
+Index → Shard 3: replica
+Shard 1 → Documents
+Shard 2 → Documents
+Shard 3 → Documents
+```
+
+Writes go to the index pointer, which routes to the correct shard. Documents (the actual data) live only in the shards — the index node holds no content itself.
+
 ## Chunk 2 — Query Execution
 
 When you send a search request, Elasticsearch coordinates across shards in two phases:
