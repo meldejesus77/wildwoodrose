@@ -15,6 +15,8 @@ type Props = {
 
 export default async function LessonPage({ params }: Props) {
   const { slug } = await params
+  const dbUrl = process.env.DATABASE_URL ?? ''
+  console.log('[/dev/slug] start', slug, '| db pooled:', dbUrl.includes('-pooler'))
   console.log('[/dev/slug] start', slug)
   const session = await auth()
   console.log('[/dev/slug] auth done, user:', session?.user?.id ?? 'none')
