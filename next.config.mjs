@@ -4,6 +4,7 @@ const nextConfig = {
   // so Prisma and NextAuth can read them inside the Lambda container.
   env: {
     DATABASE_URL: process.env.DATABASE_URL ?? '',
+    DIRECT_URL: process.env.DIRECT_URL ?? '',
     AUTH_SECRET: process.env.AUTH_SECRET ?? '',
     NEXTAUTH_URL: process.env.NEXTAUTH_URL ?? '',
     SITE_AUTH_TOKEN: process.env.SITE_AUTH_TOKEN ?? '',
