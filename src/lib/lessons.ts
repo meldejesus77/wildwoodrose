@@ -48,9 +48,13 @@ export function getLesson(slug: string): ParsedLesson {
     source: data.source ?? '',
   }
 
+  // Strip everything from ## Quiz onward before parsing chunks
+  const quizStart = content.search(/^## Quiz/m)
+  const chunkContent = quizStart >= 0 ? content.slice(0, quizStart) : content
+
   // Parse ## Chunk N — Title blocks
   const chunkRegex = /^## Chunk \d+ —[^\n]*/m
-  const parts = content.split(/(?=^## Chunk \d+ —)/m).filter(Boolean)
+  const parts = chunkContent.split(/(?=^## Chunk \d+ —)/m).filter(Boolean)
   const chunks: LessonChunk[] = []
 
   for (const part of parts) {
