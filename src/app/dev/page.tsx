@@ -10,25 +10,15 @@ import { getAllLessons } from '@/lib/lessons'
 type LessonStatus = 'not-started' | 'in-progress' | 'complete'
 
 export default async function DevPage() {
-  console.log('[/dev] start')
   const session = await auth()
-  console.log('[/dev] auth done, user:', session?.user?.id ?? 'none')
   if (!session?.user?.id) redirect('/login')
 
   const lessons = getAllLessons()
-  console.log('[/dev] lessons loaded:', lessons.length)
 
-  let sessions
-  try {
-    sessions = await prisma.lessonSession.findMany({
-      where: { userId: session.user.id },
-      orderBy: { startedAt: 'desc' },
-    })
-    console.log('[/dev] sessions loaded:', sessions.length)
-  } catch (err) {
-    console.error('[/dev] prisma error:', err)
-    throw err
-  }
+  const sessions = await prisma.lessonSession.findMany({
+    where: { userId: session.user.id },
+    orderBy: { startedAt: 'desc' },
+  })
 
   const statusMap = new Map<string, LessonStatus>()
   for (const s of sessions) {
