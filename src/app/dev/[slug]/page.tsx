@@ -15,28 +15,45 @@ type Props = {
 
 export default async function LessonPage({ params }: Props) {
   const { slug } = await params
+  console.log('[/dev/slug] start', slug)
   const session = await auth()
+  console.log('[/dev/slug] auth done, user:', session?.user?.id ?? 'none')
   if (!session?.user?.id) redirect('/login')
 
   let lesson
   try {
     lesson = getLesson(slug)
+    console.log('[/dev/slug] lesson loaded')
   } catch {
     notFound()
   }
 
-  const sessionId = await createSession(slug)
+  let sessionId
+  try {
+    sessionId = await createSession(slug)
+    console.log('[/dev/slug] session created:', sessionId)
+  } catch (err) {
+    console.error('[/dev/slug] createSession error:', err)
+    throw err
+  }
 
-  const [existingAnswers, existingNotes] = await Promise.all([
-    prisma.lessonAnswer.findMany({
-      where: { sessionId },
-      orderBy: { questionIndex: 'asc' },
-    }),
-    prisma.lessonNote.findMany({
-      where: { sessionId },
-      orderBy: { createdAt: 'desc' },
-    }),
-  ])
+  let existingAnswers, existingNotes
+  try {
+    ;[existingAnswers, existingNotes] = await Promise.all([
+      prisma.lessonAnswer.findMany({
+        where: { sessionId },
+        orderBy: { questionIndex: 'asc' },
+      }),
+      prisma.lessonNote.findMany({
+        where: { sessionId },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ])
+    console.log('[/dev/slug] answers/notes loaded')
+  } catch (err) {
+    console.error('[/dev/slug] prisma error:', err)
+    throw err
+  }
 
   const answeredCount = existingAnswers.length
 
