@@ -67,6 +67,7 @@ export default async function LessonPage({ params }: Props) {
           createdAt: n.createdAt.toISOString(),
         }))}
         sessionId={sessionId}
+        slug={slug}
         lessonContext={lesson.raw}
         initialAnsweredCount={answeredCount}
       />
