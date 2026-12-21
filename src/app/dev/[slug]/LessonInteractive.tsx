@@ -1,5 +1,7 @@
 'use client'
 
+console.log('[LessonInteractive] module initialized')
+
 import { useState } from 'react'
 import { Stack, Divider, Button, Group } from '@mantine/core'
 import { useRouter } from 'next/navigation'
@@ -39,6 +41,7 @@ export default function LessonInteractive({
   lessonContext,
   initialAnsweredCount,
 }: Props) {
+  console.log('[LessonInteractive] render', questions.length, 'questions')
   const router = useRouter()
   const [sessionId, setSessionId] = useState(initialSessionId)
   const [answeredCount, setAnsweredCount] = useState(initialAnsweredCount)
