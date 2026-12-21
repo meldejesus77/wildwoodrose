@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  transpilePackages: ['react-markdown'],
   // Amplify SSR Lambdas don't carry env vars at runtime; inline at build time
   // so Prisma and NextAuth can read them inside the Lambda container.
   env: {
