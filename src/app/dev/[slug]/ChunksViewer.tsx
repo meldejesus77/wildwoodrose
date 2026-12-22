@@ -32,6 +32,7 @@ function splitSegments(content: string): Segment[] {
 
 export default function ChunksViewer({ chunks }: Props) {
   console.log('[ChunksViewer] render', chunks.length, 'chunks')
+  return null as any // DEBUG: bypassing Accordion/ReactMarkdown to test Suspense source
   return (
     <Accordion multiple defaultValue={chunks.map((_, i) => String(i))}>
       {chunks.map((chunk, i) => (
