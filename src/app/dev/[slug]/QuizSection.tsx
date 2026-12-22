@@ -70,7 +70,7 @@ export default function QuizSection({ questions, existingAnswers, sessionId, les
               <Textarea
                 placeholder="Type your answer…"
                 value={answered ? answers[i].text : (drafts[i] ?? '')}
-                onChange={(e) => setDrafts((prev) => ({ ...prev, [i]: e.currentTarget.value }))}
+                onChange={(e) => { const v = e.currentTarget.value; setDrafts((prev) => ({ ...prev, [i]: v })) }}
                 disabled={answered}
                 minRows={3}
                 autosize
