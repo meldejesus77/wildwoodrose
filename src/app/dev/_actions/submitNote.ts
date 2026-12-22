@@ -35,9 +35,11 @@ ${lessonContext}`
 
     try {
       claudeResponse = await askClaude(system, noteText)
-    } catch {
+    } catch (err: any) {
+      console.error('[submitNote] Claude error:', err?.status, err?.message, err?.error)
+      const detail = err?.status ? ` (${err.status})` : ''
       await prisma.lessonNote.create({ data: { sessionId, noteText, claudeResponse: null } })
-      throw new Error('Claude unavailable — your note was saved, but no response was generated.')
+      throw new Error(`Claude unavailable${detail} — your note was saved, but no response was generated.`)
     }
   }
 

@@ -37,8 +37,10 @@ ${lessonContext}`
   let claudeResponse: string
   try {
     claudeResponse = await askClaude(system, userMessage)
-  } catch (err) {
-    throw new Error('Claude unavailable — please try again.')
+  } catch (err: any) {
+    console.error('[submitAnswer] Claude error:', err?.status, err?.message, err?.error)
+    const detail = err?.status ? ` (${err.status})` : ''
+    throw new Error(`Claude unavailable${detail} — please try again.`)
   }
 
   await prisma.lessonAnswer.create({
