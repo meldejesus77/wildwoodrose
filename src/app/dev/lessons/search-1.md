@@ -67,14 +67,14 @@ When you run a search, Elasticsearch can't ask one shard — the documents it ne
 **Phase 2 — Fetch:** The coordinating node merges the per-shard score lists into a global ranking, then asks the relevant shards for the full document bodies of only the final top N results.
 
 ```diagram
-User Query → Coordinating Node
-Coordinating Node → Shard 1: query phase
-Coordinating Node → Shard 2: query phase
-Coordinating Node → Shard 3: query phase
-Shard 1 → Coordinating Node: top IDs + scores
-Shard 2 → Coordinating Node: top IDs + scores
-Shard 3 → Coordinating Node: top IDs + scores
-Coordinating Node → User: merged results
+User Query → Coord Node
+Coord Node → Shard 1: query phase
+Coord Node → Shard 2: query phase
+Coord Node → Shard 3: query phase
+Shard 1 → Coord Node (merge): top IDs + scores
+Shard 2 → Coord Node (merge): top IDs + scores
+Shard 3 → Coord Node (merge): top IDs + scores
+Coord Node (merge) → User: merged results
 ```
 
 The two-phase design exists because fetching full document bodies is expensive. Phase 1 uses only IDs and scores — cheap — to narrow 10M candidates down to 10. Phase 2 fetches full bodies for only those 10.

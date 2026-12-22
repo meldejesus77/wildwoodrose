@@ -21,6 +21,7 @@ type Params = {
 type Result = {
   answers: { questionIndex: number; feedback: string }[]
   noteResponse: string | null
+  noteSummary: string | null
 }
 
 export async function submitChunk(params: Params): Promise<Result> {
@@ -39,6 +40,7 @@ export async function submitChunk(params: Params): Promise<Result> {
 
   let feedbackMap: Record<number, string> = {}
   let noteResponse: string | null = null
+  let noteSummary: string | null = null
 
   if (hasAnswers || hasNote) {
     const answerBlock = answers
@@ -49,7 +51,9 @@ export async function submitChunk(params: Params): Promise<Result> {
 
     const system = `You are a study tutor reviewing a student's completed lesson section.
 For each quiz answer: confirm what they got right, briefly clarify any gaps. 2–4 sentences per answer.
-For the note: if it's a question, answer it in 2–4 sentences. If it's not a question, return null.
+For the note: if it's a question or observation, answer it in 2–4 sentences; also write a one-sentence summary
+of what the student's note was about and what you did with it (e.g. "Student asked about X — explained Y").
+If there is no note, return null for both noteResponse and noteSummary.
 Respond ONLY with valid JSON — no markdown fences, no explanation.
 
 --- LESSON MATERIAL ---
@@ -58,16 +62,21 @@ ${lessonContext}`
     const userMessage = `${answerBlock}\n\n${noteBlock}\n\nRespond with this exact JSON shape:
 {
   "answers": [{ "index": <questionIndex>, "feedback": "..." }],
-  "noteResponse": "..." or null
+  "noteResponse": "..." or null,
+  "noteSummary": "one sentence: what the note was about and what action you took" or null
 }`
 
     try {
       const raw = await askClaude(system, userMessage)
-      // Strip markdown fences if Claude wraps anyway
       const cleaned = raw.replace(/^```(?:json)?\n?/m, '').replace(/\n?```$/m, '').trim()
-      const parsed = JSON.parse(cleaned) as { answers: { index: number; feedback: string }[]; noteResponse: string | null }
+      const parsed = JSON.parse(cleaned) as {
+        answers: { index: number; feedback: string }[]
+        noteResponse: string | null
+        noteSummary: string | null
+      }
       for (const a of parsed.answers) feedbackMap[a.index] = a.feedback
       noteResponse = parsed.noteResponse ?? null
+      noteSummary = parsed.noteSummary ?? null
     } catch (err: any) {
       console.error('[submitChunk] Claude/parse error:', err?.status, err?.message)
       // Save to DB without feedback rather than losing the student's work
@@ -101,5 +110,6 @@ ${lessonContext}`
       feedback: feedbackMap[a.questionIndex] ?? 'No feedback available — your answer was saved.',
     })),
     noteResponse,
+    noteSummary,
   }
 }

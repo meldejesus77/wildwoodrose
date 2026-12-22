@@ -61,6 +61,7 @@ export default function LessonInteractive({
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<FeedbackEntry[]>([])
   const [noteResponse, setNoteResponse] = useState<string | null>(null)
+  const [noteSummary, setNoteSummary] = useState<string | null>(null)
   const [answeredCount, setAnsweredCount] = useState(initialAnsweredCount)
   const [error, setError] = useState<string | null>(null)
 
@@ -92,6 +93,7 @@ export default function LessonInteractive({
 
       setFeedback(result.answers)
       setNoteResponse(result.noteResponse)
+      setNoteSummary(result.noteSummary)
       setSubmitted(true)
       setAnsweredCount((n) => n + answersToSubmit.length)
     } catch (err) {
@@ -111,6 +113,7 @@ export default function LessonInteractive({
       setNoteDraft('')
       setFeedback([])
       setNoteResponse(null)
+      setNoteSummary(null)
       setSubmitted(false)
       setQuizKey((k) => k + 1)
     } finally {
@@ -134,6 +137,7 @@ export default function LessonInteractive({
         draft={noteDraft}
         submitted={submitted}
         submittedResponse={noteResponse}
+        submittedSummary={noteSummary}
         existingNotes={quizKey === 0 ? existingNotes : []}
         onDraftChange={setNoteDraft}
       />

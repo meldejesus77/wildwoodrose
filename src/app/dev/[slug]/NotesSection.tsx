@@ -12,11 +12,12 @@ type Props = {
   draft: string
   submitted: boolean
   submittedResponse: string | null
+  submittedSummary: string | null
   existingNotes: NoteEntry[]
   onDraftChange: (value: string) => void
 }
 
-export default function NotesSection({ draft, submitted, submittedResponse, existingNotes, onDraftChange }: Props) {
+export default function NotesSection({ draft, submitted, submittedResponse, submittedSummary, existingNotes, onDraftChange }: Props) {
   return (
     <Stack gap="lg">
       <Text fw={600} size="lg">Notes</Text>
@@ -28,10 +29,12 @@ export default function NotesSection({ draft, submitted, submittedResponse, exis
         minRows={3}
         autosize
       />
-      {submitted && submittedResponse && (
-        <Paper p="sm" bg="gray.0" radius="sm">
-          <Text size="sm" c="dimmed" mb={4}>Claude</Text>
-          <Text size="sm">{submittedResponse}</Text>
+      {submitted && (submittedSummary || submittedResponse) && (
+        <Paper p="md" withBorder radius="md">
+          <Stack gap="xs">
+            {submittedSummary && <Text size="sm" c="dimmed">{submittedSummary}</Text>}
+            {submittedResponse && <Text size="sm">{submittedResponse}</Text>}
+          </Stack>
         </Paper>
       )}
       {existingNotes.length > 0 && (
@@ -40,7 +43,9 @@ export default function NotesSection({ draft, submitted, submittedResponse, exis
             <Paper key={i} p="md" withBorder radius="md">
               <Stack gap="xs">
                 <Text size="xs" c="dimmed">{new Date(note.createdAt).toLocaleString()}</Text>
-                <Text size="sm">{note.text}</Text>
+                <Text size="sm" c="dimmed" fs="italic">
+                  {note.text.length > 120 ? note.text.slice(0, 120) + '…' : note.text}
+                </Text>
                 {note.response && (
                   <Paper p="sm" bg="gray.0" radius="sm">
                     <Text size="sm" c="dimmed" mb={4}>Claude</Text>
