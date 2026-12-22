@@ -35,12 +35,13 @@ function layoutNodes(edges: Edge[]): { positions: Map<string, Pos>; width: numbe
   const roots = order.filter(n => inDegree.get(n) === 0)
   roots.forEach(n => layer.set(n, 0))
   const queue = [...roots]
-  while (queue.length) {
+  let iters = 0
+  while (queue.length && iters++ < 10000) {
     const node = queue.shift()!
     const l = layer.get(node)!
     for (const next of adj.get(node) ?? []) {
       const newL = l + 1
-      if ((layer.get(next) ?? 0) <= newL) {
+      if ((layer.get(next) ?? 0) < newL) {
         layer.set(next, newL)
         queue.push(next)
       }
