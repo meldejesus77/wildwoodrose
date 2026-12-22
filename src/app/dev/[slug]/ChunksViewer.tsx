@@ -1,8 +1,6 @@
 'use client'
 
-console.log('[ChunksViewer] module initialized')
-
-import DiagramViewer from './DiagramViewer'
+import { Accordion, Text } from '@mantine/core'
 
 type Chunk = {
   index: number
@@ -14,21 +12,23 @@ type Props = {
   chunks: Chunk[]
 }
 
-type Segment = { type: 'text'; content: string } | { type: 'diagram'; src: string }
-
-function splitSegments(content: string): Segment[] {
-  const parts = content.split(/(```diagram\n[\s\S]*?\n```)/g)
-  return parts.flatMap((part): Segment[] => {
-    if (part.startsWith('```diagram\n')) {
-      const src = part.replace(/^```diagram\n/, '').replace(/\n```$/, '')
-      return [{ type: 'diagram', src }]
-    }
-    const trimmed = part.trim()
-    return trimmed ? [{ type: 'text', content: trimmed }] : []
-  })
+function stripDiagramBlocks(content: string): string {
+  return content.replace(/```diagram\n[\s\S]*?\n```/g, '[diagram]').trim()
 }
 
 export default function ChunksViewer({ chunks }: Props) {
-  console.log('[ChunksViewer] render', chunks.length, 'chunks')
-  return <p>hello</p>
+  return (
+    <Accordion multiple defaultValue={chunks.map((_, i) => String(i))}>
+      {chunks.map((chunk, i) => (
+        <Accordion.Item key={i} value={String(i)}>
+          <Accordion.Control>
+            <Text fw={500}>Chunk {chunk.index} — {chunk.title}</Text>
+          </Accordion.Control>
+          <Accordion.Panel>
+            <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>{stripDiagramBlocks(chunk.content)}</Text>
+          </Accordion.Panel>
+        </Accordion.Item>
+      ))}
+    </Accordion>
+  )
 }
