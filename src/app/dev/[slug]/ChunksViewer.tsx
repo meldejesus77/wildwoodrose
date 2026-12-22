@@ -30,22 +30,5 @@ function splitSegments(content: string): Segment[] {
 
 export default function ChunksViewer({ chunks }: Props) {
   console.log('[ChunksViewer] render', chunks.length, 'chunks')
-  return (
-    <div>
-      {chunks.map((chunk, i) => (
-        <div key={i} style={{ marginBottom: 16 }}>
-          <strong>Chunk {chunk.index} — {chunk.title}</strong>
-          <div>
-            {splitSegments(chunk.content).map((seg, j) =>
-              seg.type === 'diagram' ? (
-                <DiagramViewer key={j} src={seg.src} />
-              ) : (
-                <pre key={j} style={{ fontSize: '0.875rem', whiteSpace: 'pre-wrap' }}>{seg.content}</pre>
-              )
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
+  return <p>hello</p>
 }
