@@ -2,8 +2,6 @@
 
 console.log('[ChunksViewer] module initialized')
 
-import { Accordion, Text } from '@mantine/core'
-import ReactMarkdown from 'react-markdown'
 import DiagramViewer from './DiagramViewer'
 
 type Chunk = {
@@ -33,13 +31,11 @@ function splitSegments(content: string): Segment[] {
 export default function ChunksViewer({ chunks }: Props) {
   console.log('[ChunksViewer] render', chunks.length, 'chunks')
   return (
-    <Accordion multiple defaultValue={chunks.map((_, i) => String(i))}>
+    <div>
       {chunks.map((chunk, i) => (
-        <Accordion.Item key={i} value={String(i)}>
-          <Accordion.Control>
-            <Text fw={500}>Chunk {chunk.index} — {chunk.title}</Text>
-          </Accordion.Control>
-          <Accordion.Panel>
+        <div key={i} style={{ marginBottom: 16 }}>
+          <strong>Chunk {chunk.index} — {chunk.title}</strong>
+          <div>
             {splitSegments(chunk.content).map((seg, j) =>
               seg.type === 'diagram' ? (
                 <DiagramViewer key={j} src={seg.src} />
@@ -47,9 +43,9 @@ export default function ChunksViewer({ chunks }: Props) {
                 <pre key={j} style={{ fontSize: '0.875rem', whiteSpace: 'pre-wrap' }}>{seg.content}</pre>
               )
             )}
-          </Accordion.Panel>
-        </Accordion.Item>
+          </div>
+        </div>
       ))}
-    </Accordion>
+    </div>
   )
 }
