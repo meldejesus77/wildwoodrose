@@ -281,7 +281,7 @@ function nd(id){return N()[id]||V[id]}
 function fireIndex(){PS=new Set();V={};
  for(const n of Object.values(N()))if(n.proj){let p=n;while(p&&!PS.has(p.id)){PS.add(p.id);p=N()[p.parent]}}
  if(!fdim)return;
- const al=Object.values(N()).find(n=>n.el==='air'&&n.label==='Arts & Letters'),tops=al?kidsAll(al.id).filter(n=>n.lens==='By dimension'):[],map={},groups={};
+ const al=Object.values(N()).find(n=>n.el==='air'&&(n.lenses||[]).includes('By dimension')),tops=al?kidsAll(al.id).filter(n=>n.lens==='By dimension'):[],map={},groups={};
  tops.forEach(t=>desc(t.id).forEach(id=>{const d=N()[id];map[id]=t.id;if(d.ref&&!map[d.ref])map[d.ref]=t.id}));
  for(const n of Object.values(N()))if(n.proj){let p=n,t=null;while(p&&!t){t=map[p.id];p=N()[p.parent]}(groups[t||'other']=groups[t||'other']||[]).push(n.id)}
  tops.concat([{id:'other',label:'Other making'}]).forEach(t=>{if(groups[t.id])V['@d:'+t.id]={id:'@d:'+t.id,label:t.label,el:'fire',virtual:true,items:groups[t.id],parent:'fire',links:[],note:'',f:{}}})}
@@ -432,7 +432,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.lens!==undefined){n.lensSel=t.dataset.lens;mark(n.id);return render()}
  if(t.dataset.unlink!==undefined){n.links=n.links.filter(x=>x!==t.dataset.unlink);const o=N()[t.dataset.unlink];if(o)o.links=o.links.filter(x=>x!==n.id);mark(n.id,t.dataset.unlink);return render()}
  if(t.dataset.by!==undefined){n.by=t.dataset.by===''?'':+t.dataset.by;mark(n.id);return card()}
- if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
+ if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;if(gone.some(id=>N()[id].themes)){N().ether.setup=true;mark('ether')}gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
 document.addEventListener('input',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.f){n[t.dataset.f]=t.value;mark(n.id)}
  else if(t.id==='conname'){pick=null;suggest()}
@@ -479,6 +479,9 @@ function upgradeV3(){
    const rn={Photography:'Our photography',Cooking:'Our cooking'}[n.label];if(rn)n.label=rn}
   n.proj=true;n.el='fire';ch.push(n.id)});
  old.forEach(n=>{if(hadKids.has(n.id)&&!kidsAll(n.id).length&&!n.note&&!n.links.length){delete N()[n.id];ch.push(n.id)}});
+ // Themes and examples are added once. Themes being there (or ether.setup, set when they are
+ // deleted) means that already happened, so anything deleted since stays deleted.
+ if(N().ether.setup||A().some(n=>n.themes)){if(ch.length)mark(...new Set(ch));return}
  // 2. Themes in Ether, from the literary-topics list (Big questions fold in).
  if(!A().some(n=>n.themes)){
   let bq=A().find(n=>n.parent==='ether'&&n.label==='Big questions');
@@ -500,7 +503,9 @@ function upgradeV3(){
  const mus=A().find(n=>n.el==='air'&&n.label==='Music'&&!n.ref);
  if(mus&&!N()['ex-folk']){T('ex-folk',mus.id,'Folk');T('ex-dylan','ex-folk','Bob Dylan');T('ex-chron','ex-dylan','Chronicles: Volume One (memoir)');T('ex-dylan-song','ex-dylan','Learning a Dylan song',{el:'fire',proj:true})}
  if(ch.length)mark(...new Set(ch))}
-upgradeV3();
+// Upgrade this device's copy for display only. It may be the starter map or out of date, so
+// nothing it touches is queued to save; adopt() upgrades the server's copy when that needs it.
+{const p={...pend};upgradeV3();pend=p;cache()}
 render();
 load();
 }
