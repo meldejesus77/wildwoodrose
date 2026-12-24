@@ -71,8 +71,6 @@ svg .half{font:600 15px Fraunces,Georgia,serif;fill:var(--mute);letter-spacing:.
 .def{margin:6px 0 0;color:var(--mute)}
 ol.qs{margin:0;padding-left:20px}ol.qs li{margin:6px 0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.toggle{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
-.toggle input{width:22px;height:22px;min-height:0;accent-color:var(--ink)}
 .links{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .lk{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .lk button{background:none;border:0;color:var(--ink);font:600 14px Figtree,sans-serif;padding:8px 10px;min-height:40px;cursor:pointer}
@@ -123,7 +121,7 @@ textarea.notes{min-height:150px}
       <div class="search"><input id="q" placeholder="Find a topic" aria-label="Find a topic" autocomplete="off"><div class="results" id="res" hidden></div></div>
     </div>
     <div class="fig"><svg id="map" role="img" aria-label="Topic map"></svg></div>
-    <p class="legend">A ring around a topic = talked about. A number = topics inside it.</p>
+    <p class="legend">A ring around a topic = it has notes or questions. A number = topics inside it.</p>
   </section>
   <aside class="cardp" id="card" aria-live="polite"></aside>
 </main>
@@ -294,6 +292,8 @@ function glyph(el,x,y,s){const st=`fill="none" stroke="#fff" stroke-width="2.2" 
  if(el==='life')return `<path d="${dn(s,y-s*.25)}${dn(s*.8,y+s*.45)}" ${st}/>`;if(el==='everything')return `<path d="${up(s,y+s*.25)}${up(s*.8,y-s*.45)}" ${st}/>`;
  if(el==='unsorted')return `<circle cx="${x}" cy="${y}" r="${.8*s}" ${st} stroke-dasharray="3 4"/>`;
  return `<circle cx="${x}" cy="${y}" r="${.8*s}" ${st}/>`}
+// A topic is started once it has notes or a question of your own.
+const started=n=>!!(n.note||'').trim()||!!(n.qs&&n.qs.length);
 const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
 function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
 const svg=$('map');
@@ -307,14 +307,14 @@ function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  if(focus==='ether')s+=`<line class="orbit" x1="${cx-R-30}" y1="${cy}" x2="${cx+R+30}" y2="${cy}"/><text class="half" x="${cx}" y="${cy-R-6}" text-anchor="middle">Above</text><text class="half" x="${cx}" y="${cy+R+22}" text-anchor="middle">Below</text>`;
  pts.forEach(([,x,y])=>s+=`<line class="spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`);
  const node=(n,x,y,r,m)=>{const fx=FIXED.includes(n.id),ch=cnt(n);
-  s+=`<g class="node" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}"><title>${esc(n.label)}</title>${n.talked?`<circle class="done" cx="${x}" cy="${y}" r="${r+5}"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${r}" style="fill:var(--${col(n)})${fm&&!n.proj&&!fx?';opacity:.62':''}"/>`;
+  s+=`<g class="node" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}"><title>${esc(n.label)}</title>${started(n)?`<circle class="done" cx="${x}" cy="${y}" r="${r+5}"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${r}" style="fill:var(--${col(n)})${fm&&!n.proj&&!fx?';opacity:.62':''}"/>`;
   if(fx)s+=glyph(n.el,x,y,r*.42);else if(n.proj&&!ch)s+=glyph('fire',x,y,r*.38);else if(ch)s+=`<text x="${x}" y="${y+5}" text-anchor="middle" style="font:700 13px Figtree,sans-serif;fill:#fff">${ch}</text>`;
   s+=`<text class="lbl" x="${x}" y="${y+r+18}" text-anchor="middle">${esc(cut(n.label,m)+(n.ref?' \u2197':''))}</text></g>`};
  pts.forEach(([n,x,y])=>node(n,x,y,FIXED.includes(n.id)?nr*1.18:nr,mc));
  if(focus==='ether'){const ex=kidsAll('ether').filter(n=>!FIXED.includes(n.id)),sides=[ex.filter((_,i)=>i%2===0),ex.filter((_,i)=>i%2===1)],er=Math.max(14,Math.min(20,R*.11)),em=W<520?10:16;
   sides.forEach((list,side)=>list.forEach((n,i)=>{const m=list.length,t=m===1?.8:.6+.4*i/(m-1);node(n,cx+(side?1:-1)*R*t,cy,er,em)}))}
  const fx=FIXED.includes(f.id),lines=wrap2(f.label,Math.floor(cr*1.7/7.5));
- s+=`<g>${f.talked?`<circle class="done" cx="${cx}" cy="${cy}" r="${cr+5}"/>`:''}<circle cx="${cx}" cy="${cy}" r="${cr}" style="fill:var(--${col(f)})"/>`;
+ s+=`<g>${started(f)?`<circle class="done" cx="${cx}" cy="${cy}" r="${cr+5}"/>`:''}<circle cx="${cx}" cy="${cy}" r="${cr}" style="fill:var(--${col(f)})"/>`;
  if(fx)s+=glyph(f.el,cx,cy-cr*.22,cr*.3);
  const ty=fx?cy+cr*.42:cy+(lines[1]?-2:5);
  s+=`<text x="${cx}" y="${ty}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[0])}</text>`;
@@ -337,7 +337,6 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id),nm=S.names,same=cardFo
  if(n.virtual){cardFor=focus;$('card').innerHTML=`<div class="tag" style="--c:var(--fire)"><i></i>Fire · by dimension</div><h2 class="ttl" style="padding:4px 0">${esc(n.label)}</h2><h3>Projects</h3><div class="links">${n.items.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(N()[id].label)}</button>`).join('')}</div>`;return}
  let h=`<div class="tag" style="--c:var(--${n.el})"><i></i>${esc(ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · seen from Fire':''}${n.lens?` · ${esc(n.lens)}`:''}</div>
  <input class="ttl" data-f="label" value="${esc(n.label)}" aria-label="Topic name" ${fx?'readonly':''}>`;
- h+=`<label class="toggle"><input type="checkbox" id="talked" ${n.talked?'checked':''}> We've talked about this</label>`;
  if(INFO[n.id])h+=`<p class="def">${esc(INFO[n.id][0])}</p>`;
  const qs=n.qs||[];
  h+=`<h3>Questions</h3>${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span>${esc(q)}</span><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="prompt"><p id="prompt">${promptHtml(n)}</p><button data-act="prompt">Show another</button></div>
@@ -361,7 +360,7 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id),nm=S.names,same=cardFo
  let more=fx?'':`<h3>Raised by</h3><div class="row">${[0,1].map(i=>`<button class="chip${n.by===i?' on':''}" data-by="${i}">${esc(nm[i])}</button>`).join('')}<button class="chip${n.by===''||n.by==null?' on':''}" data-by="">Both / neither</button></div>`;
  const grp=fm?[]:ring(n.id).filter(c=>!FIXED.includes(c.id)&&!c.ref);
  if(grp.length>=2)more+=`<h3>Group topics inside ${esc(n.label)}</h3><input id="lvname" aria-label="Name of the new group" placeholder="Name of the new group"><div class="checks">${grp.map(c=>`<label><input type="checkbox" class="lvk" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('')}</div><button class="btn" data-act="level">Group the ticked topics</button>`;
- if(n.id==='ether'){more+=`<h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;more+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)),d=all.filter(x=>x.talked).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
+ if(n.id==='ether'){more+=`<h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;more+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)),d=all.filter(started).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
  if(!fx)more+=`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="del">${delArm?'Tap again to delete this and everything inside':'Delete topic'}</button></div>`;
  if(more)h+=`<details class="ins" id="more"${wasOpen?' open':''}><summary>More</summary>${more}</details>`;
  h+=`<p class="note">Changes save on their own and show up on the other phone within a few seconds.</p>`;
@@ -422,8 +421,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.act==='facet'){const v=$('facv').value.trim();if(v)n.f[facet]=v;else delete n.f[facet];mark(n.id);const nx=FACETS.find(([k])=>!n.f[k]);if(v&&nx)facet=nx[0];return card()}
  if(t.dataset.facet!==undefined){showFacet(t.dataset.facet);return $('facv').focus()}
  if(t.dataset.delfacet!==undefined){delete n.f[t.dataset.delfacet];mark(n.id);return card()}
- if(t.dataset.act==='q'){const v=$('newq').value.trim();if(!v)return $('newq').focus();n.qs=(n.qs||[]).concat([v]);mark(n.id);card();const q=$('newq');if(q)q.focus();return}
- if(t.dataset.delq!==undefined){n.qs=(n.qs||[]).filter((_,i)=>i!==+t.dataset.delq);mark(n.id);return card()}
+ if(t.dataset.act==='q'){const v=$('newq').value.trim();if(!v)return $('newq').focus();n.qs=(n.qs||[]).concat([v]);mark(n.id);draw();card();const q=$('newq');if(q)q.focus();return}
+ if(t.dataset.delq!==undefined){n.qs=(n.qs||[]).filter((_,i)=>i!==+t.dataset.delq);mark(n.id);draw();return card()}
  if(t.dataset.act==='level'){const v=$('lvname').value.trim(),ids=[...document.querySelectorAll('.lvk:checked')].map(c=>c.value);if(!v)return $('lvname').focus();if(!ids.length)return;
   const gid='u'+Date.now().toString(36);N()[gid]={id:gid,parent:n.id,label:v,el:n.el==='ether'&&n.id!=='ether'?'ether':n.el,note:'',f:{},links:[],by:'',talked:false};const l=lensOf(n.id);if(l)N()[gid].lens=l;
   ids.forEach(id=>{const c=N()[id];if(c){c.parent=gid;delete c.lens}});mark(gid,...ids);return render()}
@@ -434,12 +433,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.by!==undefined){n.by=t.dataset.by===''?'':+t.dataset.by;mark(n.id);return card()}
  if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;if(gone.some(id=>N()[id].themes)){N().ether.setup=true;mark('ether')}gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
 document.addEventListener('input',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
- if(t.dataset.f){n[t.dataset.f]=t.value;mark(n.id)}
+ if(t.dataset.f){const was=started(n);n[t.dataset.f]=t.value;mark(n.id);if(started(n)!==was)draw()}
  else if(t.id==='conname'){pick=null;suggest()}
  else if(t.id==='n0'||t.id==='n1'){S.names[+t.id[1]]=t.value||(t.id==='n0'?'One':'Two');markNames()}});
 document.addEventListener('change',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.f==='label'){if(!t.value.trim()){t.value=n.label='Untitled';mark(n.id)}crumbs();draw()}
- if(t.id==='talked'){n.talked=t.checked;mark(n.id);draw();if(focus!=='ether')return}
  if(t.id==='fack')showFacet(t.value);
  if(t.id==='conrel'){rel=t.value;pick=null;$('conhint').innerHTML=relHint(n);suggest()}
  if(t.id==='n0'||t.id==='n1')card()});
