@@ -1,5 +1,5 @@
 import prisma from '@/lib/prisma';
-import { applyPatch, type ExploreMap, type ExplorePatch } from '@/lib/exploreMap';
+import { applyPatch, type ExploreMap, type ExplorePatch, type ExplorePerson } from '@/lib/exploreMap';
 
 // Storage for the Explore map (/explore): one row, id "main", holding the whole shared map.
 // `version` goes up by one on every save, so a phone can ask "anything new since N?".
@@ -74,13 +74,13 @@ export async function putMap(data: ExploreMap, { onlyIfEmpty = false } = {}): Pr
 // Applies a patch to the stored map inside a transaction, locking the row so two saves
 // arriving together are applied one after the other. Returns the new version, or null
 // when there is no map yet.
-export async function patchMap(patch: ExplorePatch): Promise<number | null> {
+export async function patchMap(patch: ExplorePatch, me: ExplorePerson): Promise<number | null> {
   await ensureMapTable();
   return prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ data: ExploreMap }[]>`
       SELECT "data" FROM "ExploreMap" WHERE "id" = ${MAP_ID} FOR UPDATE`;
     if (!rows[0]) return null;
-    const json = JSON.stringify(applyPatch(rows[0].data, patch));
+    const json = JSON.stringify(applyPatch(rows[0].data, patch, me, Date.now()));
     const out = await tx.$queryRaw<{ version: number }[]>`
       UPDATE "ExploreMap" SET "data" = ${json}::jsonb, "version" = "version" + 1, "updatedAt" = NOW()
       WHERE "id" = ${MAP_ID}

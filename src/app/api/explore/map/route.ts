@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { getMap, getVersion, patchMap, putMap } from '@/lib/explore';
-import { MAX_MAP_BYTES, checkMap, checkPatch, type ExploreMap, type ExplorePatch } from '@/lib/exploreMap';
+import { MAX_MAP_BYTES, checkMap, checkPatch, type ExploreMap, type ExplorePatch, type ExplorePerson } from '@/lib/exploreMap';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,30 +18,33 @@ function allowedEmails() {
     .filter(Boolean);
 }
 
-async function checkAccess() {
+// Returns the signed-in person, or the response that turns them away.
+async function checkAccess(): Promise<{ denied: NextResponse } | { denied: null; me: ExplorePerson }> {
   const session = await auth();
-  if (!session?.user) return NextResponse.json({ error: 'Sign in first' }, { status: 401 });
+  if (!session?.user) return { denied: NextResponse.json({ error: 'Sign in first' }, { status: 401 }) };
   const allowed = allowedEmails();
   const email = (session.user.email ?? '').toLowerCase();
   if (allowed.length && !allowed.includes(email)) {
-    return NextResponse.json({ error: 'This map is private' }, { status: 403 });
+    return { denied: NextResponse.json({ error: 'This map is private' }, { status: 403 }) };
   }
-  return null;
+  const name = (session.user.name ?? '').trim().split(/\s+/)[0] || email.split('@')[0] || 'Someone';
+  return { denied: null, me: { id: session.user.id ?? name, name } };
 }
 
-// GET /api/explore/map            -> { data, version, updatedAt } (data null, version 0 when there's no map yet)
-// GET /api/explore/map?since=N    -> { unchanged: true, version } when nothing changed since version N
+// GET /api/explore/map            -> { data, version, updatedAt, me } (data null, version 0 when there's no map yet)
+// GET /api/explore/map?since=N    -> { unchanged: true, version, me } when nothing changed since version N
 export async function GET(req: Request) {
-  const denied = await checkAccess();
-  if (denied) return denied;
+  const access = await checkAccess();
+  if (access.denied) return access.denied;
+  const { me } = access;
   try {
     const since = new URL(req.url).searchParams.get('since');
     if (since !== null) {
       const version = await getVersion();
-      if (version !== null && String(version) === since) return NextResponse.json({ unchanged: true, version });
+      if (version !== null && String(version) === since) return NextResponse.json({ unchanged: true, version, me });
     }
     const row = await getMap();
-    return NextResponse.json({ data: row?.data ?? null, version: row?.version ?? 0, updatedAt: row?.updatedAt ?? null });
+    return NextResponse.json({ data: row?.data ?? null, version: row?.version ?? 0, updatedAt: row?.updatedAt ?? null, me });
   } catch (err) {
     console.error('explore map GET failed', err);
     return NextResponse.json({ error: 'Could not load the map', kind: errorKind(err) }, { status: 500 });
@@ -49,13 +52,14 @@ export async function GET(req: Request) {
 }
 
 // PUT /api/explore/map with one of:
-//   { patch: { nodes: { id: topic | null }, names?: [a, b] } }  -> applies changes topic by topic
+//   { patch: { nodes?: { id: topic | null }, notes?: { topicId: { noteId: note | null } }, names?, seen? } }
+//                     -> applies changes topic by topic and note by note
 //   { seed: map }     -> saves a brand-new map, only if none exists yet (409 if one does)
 //   { replace: map }  -> replaces the whole map (import)
 // Responds { ok: true, version }.
 export async function PUT(req: Request) {
-  const denied = await checkAccess();
-  if (denied) return denied;
+  const access = await checkAccess();
+  if (access.denied) return access.denied;
   const text = await req.text();
   if (text.length > MAX_MAP_BYTES) return NextResponse.json({ error: 'Too large' }, { status: 413 });
   let body: Record<string, unknown>;
@@ -70,7 +74,7 @@ export async function PUT(req: Request) {
     if (body.patch !== undefined) {
       const bad = checkPatch(body.patch);
       if (bad) return NextResponse.json({ error: bad }, { status: 400 });
-      const version = await patchMap(body.patch as ExplorePatch);
+      const version = await patchMap(body.patch as ExplorePatch, access.me);
       if (version === null) return NextResponse.json({ error: 'No map yet' }, { status: 409 });
       return NextResponse.json({ ok: true, version });
     }

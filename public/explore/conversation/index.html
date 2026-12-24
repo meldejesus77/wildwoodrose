@@ -24,7 +24,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141519);--ink:light-dark(#1b1a17,#ecebe6);--mute:light-dark(#6b6860,#a4a29b);--line:light-dark(#e4e0d8,#2c2e35);--panel:light-dark(#ffffff,#1c1e24);
 --earth:#7d6230;--fire:#cf3f25;--water:#1c4f7a;--air:#3f8fbd;--ether:#574a8c;--life:#3d6b4f;--everything:#b0611f;--unsorted:#7a7770}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
 h1{font-size:clamp(30px,5vw,44px)}
@@ -88,12 +88,19 @@ ol.qs{margin:0;padding-left:20px}ol.qs li{margin:6px 0}
 .blocked{max-width:560px;margin:10vh auto;padding:0 20px;text-align:center}.blocked p{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.save{transition:none}}
 ul.ourqs{list-style:none;padding:0;margin:0 0 8px}ul.ourqs li{display:flex;gap:8px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
-ul.ourqs button{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
+ul.ourqs button:not(.txt){border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
 details.ins{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px}details.ins summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
 .checks{display:grid;gap:4px;margin:10px 0}.checks label{display:flex;gap:8px;align-items:center;min-height:36px}.checks input{width:20px;height:20px;min-height:0}
 .prompt{background:var(--bg);border-radius:12px;padding:10px 14px;margin:0 0 10px}.prompt p{margin:0}.prompt b{color:var(--c)}
 .prompt button{border:0;background:none;color:var(--mute);font:600 13px Figtree,sans-serif;padding:0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-textarea.notes{min-height:150px}
+textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.compose .row{flex-wrap:nowrap}
+.ans{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}.ans span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txt{border:0;background:none;color:var(--mute);font:600 13px Figtree,sans-serif;padding:0 4px;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.txt:hover{color:var(--ink)}
+.nt{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;padding:0 12px}.nt summary{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;list-style:none}.nt summary::-webkit-details-marker{display:none}
+.nt summary b,.new b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.nt small,.new small{flex:none;color:var(--mute);font-size:13px}
+.nt .body{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 4px}
+.new{border:1px solid var(--line);border-radius:12px;padding:0 12px 4px;margin:14px 0 0}.new h3{margin:12px 0 4px}.new .it{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;font:15px/1.4 Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}
+.new .it span{display:flex;gap:10px;align-items:baseline}.new .it i{display:block;font-style:normal;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.new summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:var(--mute);font-size:14px}
 .pair{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:8px}.pair .btn{padding:10px 14px}
 @media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr) auto}.pair select{grid-column:1/-1}}
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}.hint button{border:0;background:none;color:var(--ink);font:700 13px Figtree,sans-serif;text-decoration:underline;cursor:pointer;padding:8px 2px}
@@ -109,7 +116,6 @@ textarea.notes{min-height:150px}
     <p>Ether at the center. <b>Below</b>: Earth and Water, what you tend and who you relate to. <b>Above</b>: Air and Fire, what you take in and what you make.</p>
   </div>
   <div class="hside">
-    <details class="people"><summary>Who's talking</summary><div><input id="n0" aria-label="First person"><input id="n1" aria-label="Second person"></div></details>
     <details class="people"><summary>Map file</summary><div class="file"><button class="chip" id="exportBtn">Export JSON</button><button class="chip" id="importBtn">Import JSON</button><input type="file" id="importFile" accept="application/json,.json" hidden></div></details>
   </div>
 </header>
@@ -190,8 +196,8 @@ function seed(){
 // people editing different topics never overwrite each other. A copy (plus anything not yet
 // saved) is kept on this device, so the map opens offline and saves when back online.
 const API='/api/explore/map',CACHE='explore.elementsMap.v1';
-let S=null,ver=0,pend={},pendNames=false,busy=false,timer=null,retryMs=0,blocked=false;
-try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&c.S&&c.S.nodes){S=c.S;ver=c.ver||0;(c.pend||[]).forEach(id=>pend[id]=1);pendNames=!!c.pendNames}}catch(e){}
+let S=null,ver=0,me=null,pendNotes={},pendSeen=0,pend={},pendNames=false,busy=false,timer=null,retryMs=0,blocked=false;
+try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&c.S&&c.S.nodes){S=c.S;ver=c.ver||0;(c.pend||[]).forEach(id=>pend[id]=1);pendNames=!!c.pendNames;me=c.me||null;pendNotes=c.pendNotes||{};pendSeen=c.pendSeen||0}}catch(e){}
 if(!S){S=seed();ver=0}
 let focus='ether',delArm=false,fm=false,fdim=false;
 const N=()=>S.nodes;
@@ -207,9 +213,11 @@ function ring(id){
 const trail=id=>{const t=[];let n=N()[id];while(n){t.unshift(n);n=N()[n.parent]}return t};
 const desc=id=>{let out=[id];kidsAll(id).forEach(k=>out=out.concat(desc(k.id)));return out};
 function mark(...ids){ids.forEach(id=>pend[id]=1);cache();schedule()}
-function markNames(){pendNames=true;cache();schedule()}
-function cache(){try{localStorage.setItem(CACHE,JSON.stringify({S,ver,pend:Object.keys(pend),pendNames}))}catch(e){}}
-const hasPend=()=>pendNames||Object.keys(pend).length>0;
+function cache(){try{localStorage.setItem(CACHE,JSON.stringify({S,ver,pend:Object.keys(pend),pendNames,me,pendNotes,pendSeen}))}catch(e){}}
+// Notes are saved one by one, apart from their topic, so both people can add to a topic at once.
+function markNote(tid,nid){(pendNotes[tid]=pendNotes[tid]||{})[nid]=1;cache();schedule()}
+const noteIds=()=>Object.entries(pendNotes).flatMap(([t,o])=>Object.keys(o).map(i=>[t,i]));
+const hasPend=()=>pendNames||pendSeen>0||Object.keys(pend).length>0||noteIds().length>0;
 let hideT=null;
 function status(kind){const el=$('save'),m=$('saveMsg'),b=$('saveBtn');clearTimeout(hideT);b.hidden=true;
  const T={saving:'Saving…',saved:'Saved',offline:'Not saved yet. Kept on this device; it will save when you’re back online.',error:'Couldn’t save. Kept on this device.',signedout:'Signed out. Sign in to keep saving.',loading:'Loading the shared map…',updated:'Updated with the latest changes',offlineView:'Offline. Showing the copy saved on this device.'};
@@ -227,8 +235,11 @@ async function flush(keepalive){
  if(busy){clearTimeout(timer);timer=setTimeout(flush,400);return}
  const ids=Object.keys(pend),names=pendNames,patch={nodes:{}};
  ids.forEach(id=>patch.nodes[id]=N()[id]||null);if(names)patch.names=S.names.slice();
- pend={};pendNames=false;busy=true;
- const back=()=>{ids.forEach(id=>pend[id]=1);pendNames=pendNames||names};
+ const nts=noteIds(),seen=pendSeen;
+ if(nts.length){patch.notes={};nts.forEach(([t,i])=>{if(N()[t])(patch.notes[t]=patch.notes[t]||{})[i]=(N()[t].notes||{})[i]||null})}
+ if(seen)patch.seen=seen;
+ pend={};pendNames=false;pendNotes={};pendSeen=0;busy=true;
+ const back=()=>{ids.forEach(id=>pend[id]=1);nts.forEach(([t,i])=>(pendNotes[t]=pendNotes[t]||{})[i]=1);pendSeen=Math.max(pendSeen,seen);pendNames=pendNames||names};
  let ok=false,pullAfter=false;
  try{let r=await req('PUT',{patch},keepalive);
   // 409: no map on the server yet, so save this whole one as the first map.
@@ -244,17 +255,19 @@ async function flush(keepalive){
  if(pullAfter){await pull(true);if(hasPend())return flush();return status('saved')}
  if(ok)status(hasPend()?'saving':'saved');else if(!blocked&&hasPend())failed()}
 // Takes the server's map and lays any not-yet-saved local edits back on top of it.
-function adopt(data,v){const nodes=data.nodes;for(const id of Object.keys(pend)){if(N()[id])nodes[id]=N()[id];else delete nodes[id]}
+function adopt(data,v){const nodes=data.nodes;for(const id of Object.keys(pend)){if(N()[id])nodes[id]=nodes[id]?{...N()[id],notes:nodes[id].notes}:N()[id];else delete nodes[id]}
+ for(const [t,i] of noteIds())if(nodes[t]){const x=N()[t]&&(N()[t].notes||{})[i],all=nodes[t].notes={...nodes[t].notes};if(x)all[i]=x;else delete all[i]}
+ if(pendSeen&&me)data.seen={...data.seen,[me.id]:pendSeen};
  if(pendNames)data.names=S.names;S=data;ver=v;cache();upgradeV3();
  if(!N()[focus])focus='ether';
  const a=document.activeElement,typing=a&&$('card').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
- fireIndex();if(!nd(focus)){focus='ether';fm=false}crumbs();lensbar();draw();if(!typing)card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
+ fireIndex();if(!nd(focus)){focus='ether';fm=false}crumbs();lensbar();draw();if(!typing)card()}
 // Asks the server for anything newer than our version. Returns false if it couldn't reach it.
 async function pull(quiet){
  if(blocked)return true;if(busy)return true;
  busy=true;let changed=false,again=false;
  try{const r=await req('GET',ver);if(denied(r))return true;if(!r.ok)throw new Error(String(r.status));
-  const j=await r.json();if(j.unchanged)return true;
+  const j=await r.json();if(j.me)me=j.me;if(j.unchanged)return true;
   if(!j.data){const s=await req('PUT',{seed:S});if(denied(s))return true;
    if(s.ok){ver=(await s.json()).version;cache()}else if(s.status===409)again=true;else throw new Error(String(s.status));return true}
   changed=j.version!==ver;adopt(j.data,j.version);return true}
@@ -293,7 +306,53 @@ function glyph(el,x,y,s){const st=`fill="none" stroke="#fff" stroke-width="2.2" 
  if(el==='unsorted')return `<circle cx="${x}" cy="${y}" r="${.8*s}" ${st} stroke-dasharray="3 4"/>`;
  return `<circle cx="${x}" cy="${y}" r="${.8*s}" ${st}/>`}
 // A topic is started once it has notes or a question of your own.
-const started=n=>!!(n.note||'').trim()||!!(n.qs&&n.qs.length);
+const started=n=>notesOf(n).length>0||!!(n.qs&&n.qs.length);
+// ---------- notes ----------
+// Each topic has any number of notes; one can be pinned (n.pin) to stay on top. Text from before
+// there were separate notes (n.note) shows as a note with the id OLD, pinned until another one is,
+// and becomes an ordinary note the first time it is edited.
+const OLD='_old';
+function notesOf(n){const a=Object.values(n.notes||{}).sort((x,y)=>(y.at||0)-(x.at||0)||(y.id>x.id?1:-1));if((n.note||'').trim())a.push({id:OLD,text:n.note});return a}
+const pinOf=n=>n.pin===undefined?OLD:n.pin;
+const titleOf=x=>{const t=(x.title||'').trim()||x.text.trim().split('\n')[0];return t.length>120?t.slice(0,120)+'…':t};
+const day=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()&&{year:'numeric'})})};
+const whoOf=x=>me&&x.by===me.id?'You':x.who||'';
+const byline=x=>[whoOf(x),x.at&&day(x.at)].filter(Boolean).join(' · ');
+// Unsaved writing stays on this device, per topic and note, until Save or Discard.
+const DRAFTS='explore.drafts.v1';
+let drafts={},editing=null,wantOpen=null,delNote=null;
+try{drafts=JSON.parse(localStorage.getItem(DRAFTS))||{}}catch(e){}
+const dkey=(tid,nid)=>tid+'|'+(nid||'new');
+function draft(k,d){if(d&&(d.text||d.title||d.q))drafts[k]=d;else delete drafts[k];try{localStorage.setItem(DRAFTS,JSON.stringify(drafts))}catch(e){}}
+function composer(tid,nid,x){const d=drafts[dkey(tid,nid)]||x||{},id=nid||'new';
+ return `<div class="compose" data-compose="${esc(id)}">${d.q?`<div class="ans"><span title="${esc(d.q)}">Answering: ${esc(d.q)}</span><button class="txt" data-act="unanswer">Clear</button></div>`:''}
+ <textarea class="notes" data-nf="text" aria-label="Note" placeholder="Write a note">${esc(d.text||'')}</textarea>
+ <div class="row"><input data-nf="title" aria-label="Note title" placeholder="Title (optional)" value="${esc(d.title||'')}"><button class="btn" data-savenote="${esc(id)}">Save</button></div>
+ <div class="row"${nid||d.text?'':' hidden'}><button class="txt" data-dropnote="${esc(id)}">${nid?'Cancel':'Discard'}</button><span class="src">Kept on this device until you save.</span></div></div>`}
+function noteHtml(n,x,open){const pin=x.id===pinOf(n);
+ return `<details class="nt" data-nid="${esc(x.id)}"${open?' open':''}><summary><b>${pin?'📌 ':''}${esc(titleOf(x))}</b><small>${esc(byline(x))}</small></summary>${editing===x.id?composer(n.id,x.id,x):
+ `<p class="body">${esc(x.text)}</p><div class="row"><button class="txt" data-editnote="${esc(x.id)}">Edit</button><button class="txt" data-pin="${esc(x.id)}">${pin?'Unpin':'Pin to top'}</button><button class="txt" data-delnote="${esc(x.id)}">${delNote===x.id?'Tap again to delete':'Delete'}</button>${x.edited?`<span class="src">Edited ${esc(day(x.edited))}</span>`:''}</div>`}</details>`}
+function notesHtml(n,open){const all=notesOf(n),top=all.filter(x=>x.id===pinOf(n)),rest=all.filter(x=>x.id!==pinOf(n)),h=x=>noteHtml(n,x,open.has(x.id)||editing===x.id);
+ return `<h3>Notes</h3>${top.map(h).join('')}${composer(n.id)}${rest.map(h).join('')}`}
+function saveNote(n,id){const k=dkey(n.id,id==='new'?null:id),was=(n.notes||{})[id],d=drafts[k]||(id===OLD?{text:n.note}:was)||{},text=(d.text||'').trim();
+ if(!text)return document.querySelector(`[data-compose="${id}"] textarea`).focus();
+ const title=(d.title||'').trim()||(d.q||''),nid=was?id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const x=was?{...was,text}:{id:nid,text,by:me?me.id:'',who:me?me.name:'',at:Date.now()};if(title)x.title=title;else delete x.title;
+ n.notes={...n.notes,[nid]:x};
+ if(id===OLD){if(pinOf(n)===OLD)n.pin=nid;n.note='';mark(n.id)}
+ draft(k,null);editing=null;markNote(n.id,nid);wantOpen=id==='new'?null:nid;draw();card()}
+function deleteNote(n,id){if(delNote!==id){delNote=id;return card()}
+ delNote=null;draft(dkey(n.id,id),null);
+ if(id===OLD){n.note='';mark(n.id)}else{delete n.notes[id];markNote(n.id,id);if(n.pin===id){n.pin='';mark(n.id)}}
+ draw();card()}
+function answer(n,q){draft(dkey(n.id),{...drafts[dkey(n.id)],q});card();const t=document.querySelector('[data-compose=new] textarea');t.scrollIntoView({block:'center'});t.focus()}
+// ---------- what's new: additions by the other person since this one last marked them as seen ----------
+function news(){if(!me)return [];const since=(S.seen||{})[me.id]||0;
+ return (S.log||[]).filter(e=>{const t=N()[e.id];return e.at>since&&e.by!==me.id&&t&&(e.kind!=='note'||(t.notes||{})[e.note])&&(e.kind!=='question'||(t.qs||[]).includes(e.q))}).reverse()}
+function newsHtml(){const a=news();if(!a.length)return `<div class="new"><h3>What’s new</h3><p class="src" style="margin:0 0 8px">Nothing new from anyone else. What they add will show up here.</p></div>`;
+ const it=e=>{const t=N()[e.id],what=e.kind==='note'?titleOf(t.notes[e.note]):e.kind==='question'?e.q:'New topic';
+  return `<button class="it" data-go="${esc(e.id)}"${e.kind==='note'?` data-open="${esc(e.note)}"`:''}><span><b>${esc(t.label)}</b><small>${esc(e.who)} · ${esc(day(e.at))}</small></span><i>${e.kind==='question'?'Question: ':e.kind==='note'?'Note: ':''}${esc(what)}</i></button>`};
+ return `<div class="new"><h3>What’s new (${a.length})</h3>${a.slice(0,6).map(it).join('')}${a.length>6?`<details><summary>Show ${a.length-6} more</summary>${a.slice(6).map(it).join('')}</details>`:''}<button class="txt" data-seen="${a[0].at}">Mark all as seen</button></div>`}
 const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
 function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
 const svg=$('map');
@@ -333,15 +392,17 @@ function lensbar(){const n=nd(focus);
  if(fm){$('lens').innerHTML=focus==='fire'?`<span class="src">Sort by</span><button class="chip${fdim?'':' on'}" data-fdim="0">By subject</button><button class="chip${fdim?' on':''}" data-fdim="1">By dimension</button>`:'';return}
  const L=n.lenses;
  $('lens').innerHTML=L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]||'your own lens')}</span>`:''}
-function card(){const n=nd(focus),fx=FIXED.includes(n.id),nm=S.names,same=cardFor===focus,wasOpen=same&&!!$('more')&&$('more').open;if(!same)promptI=0;
+function card(){const n=nd(focus),fx=FIXED.includes(n.id),same=cardFor===focus,open=new Set(same?[...document.querySelectorAll('.nt[open]')].map(d=>d.dataset.nid):[pinOf(nd(focus))]),wasOpen=same&&!!$('more')&&$('more').open;if(!same){promptI=0;editing=delNote=null}
+ const jump=wantOpen;if(jump)open.add(jump);wantOpen=null;
  if(n.virtual){cardFor=focus;$('card').innerHTML=`<div class="tag" style="--c:var(--fire)"><i></i>Fire · by dimension</div><h2 class="ttl" style="padding:4px 0">${esc(n.label)}</h2><h3>Projects</h3><div class="links">${n.items.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(N()[id].label)}</button>`).join('')}</div>`;return}
  let h=`<div class="tag" style="--c:var(--${n.el})"><i></i>${esc(ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · seen from Fire':''}${n.lens?` · ${esc(n.lens)}`:''}</div>
  <input class="ttl" data-f="label" value="${esc(n.label)}" aria-label="Topic name" ${fx?'readonly':''}>`;
  if(INFO[n.id])h+=`<p class="def">${esc(INFO[n.id][0])}</p>`;
+ if(n.id==='ether')h+=newsHtml();
+ h+=notesHtml(n,open);
  const qs=n.qs||[];
- h+=`<h3>Questions</h3>${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span>${esc(q)}</span><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="prompt"><p id="prompt">${promptHtml(n)}</p><button data-act="prompt">Show another</button></div>
- <div class="row" style="flex-wrap:nowrap"><input id="newq" aria-label="Add your own question" placeholder="Add your own question"><button class="btn" data-act="q">Add</button></div>
- <h3>Notes</h3><textarea class="notes" data-f="note" aria-label="Notes" placeholder="A summary, or what came up when you talked">${esc(n.note)}</textarea>`;
+ h+=`<h3>Questions</h3>${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span style="flex:1">${esc(q)}</span><button class="txt" data-answer="${i}">Answer</button><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="prompt"><p id="prompt">${promptHtml(n)}</p><button data-act="answerprompt">Answer</button> &nbsp; <button data-act="prompt">Show another</button></div>
+ <div class="row" style="flex-wrap:nowrap"><input id="newq" aria-label="Add your own question" placeholder="Add your own question"><button class="btn" data-act="q">Add</button></div>`;
  if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Ether and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${ELNAME[helpRes]}</b>.</p><div class="row"><button class="chip" data-go="${helpRes}">Open ${ELNAME[helpRes]}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div>`}
  if(!fx){const have=FACETS.filter(([k])=>n.f[k]);if(!same)facet=(FACETS.find(([k])=>!n.f[k])||FACETS[0])[0];
   h+=`<h3>Facets</h3>${have.length?`<div class="conn">${have.map(([k,l])=>`<span>${l}</span><div class="links"><span class="lk"><button data-facet="${k}" aria-label="Edit ${l}">${esc(n.f[k])}</button><button data-delfacet="${k}" aria-label="Remove ${l}">×</button></span></div>`).join('')}</div>`:''}
@@ -357,7 +418,7 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id),nm=S.names,same=cardFo
  h+=`<h3>Connections</h3>${rows.length?`<div class="conn">${rows.map(([l,x])=>`<span>${l}</span><div class="links">${x}</div>`).join('')}</div>`:''}
  <div class="pair"><select id="conrel" aria-label="Relationship">${rels.map(r=>`<option value="${r}"${r===rel?' selected':''}>${RELS[r]}</option>`).join('')}</select><input id="conname" aria-label="Topic name" placeholder="Topic name" autocomplete="off"><button class="btn" data-act="connect">Add</button></div>
  <div class="sug" id="consug" hidden></div><p class="hint" id="conhint" role="status">${relHint(n)}</p>`;
- let more=fx?'':`<h3>Raised by</h3><div class="row">${[0,1].map(i=>`<button class="chip${n.by===i?' on':''}" data-by="${i}">${esc(nm[i])}</button>`).join('')}<button class="chip${n.by===''||n.by==null?' on':''}" data-by="">Both / neither</button></div>`;
+ let more='';
  const grp=fm?[]:ring(n.id).filter(c=>!FIXED.includes(c.id)&&!c.ref);
  if(grp.length>=2)more+=`<h3>Group topics inside ${esc(n.label)}</h3><input id="lvname" aria-label="Name of the new group" placeholder="Name of the new group"><div class="checks">${grp.map(c=>`<label><input type="checkbox" class="lvk" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('')}</div><button class="btn" data-act="level">Group the ticked topics</button>`;
  if(n.id==='ether'){more+=`<h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;more+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)),d=all.filter(started).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
@@ -365,13 +426,15 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id),nm=S.names,same=cardFo
  if(more)h+=`<details class="ins" id="more"${wasOpen?' open':''}><summary>More</summary>${more}</details>`;
  h+=`<p class="note">Changes save on their own and show up on the other phone within a few seconds.</p>`;
  cardFor=focus;
- $('card').innerHTML=h}
+ $('card').innerHTML=h;
+ if(jump){const d=document.querySelector(`.nt[data-nid="${jump}"]`);if(d)d.scrollIntoView({block:'nearest'})}}
 // ---------- the Connections line: a relationship, a topic name, Add ----------
 const RELS={child:'Child',sibling:'Sibling',parent:'Parent',related:'Related',project:'Project'};
 let cardFor=null,promptI=0,facet='core',rel='child',pick=null;
 const pathOf=x=>{const p=N()[x.parent];return ELNAME[x.el]+(p&&!FIXED.includes(p.id)?' › '+p.label:'')+' › '+x.label};
-function promptHtml(n){if(INFO[n.id]){const q=INFO[n.id][1];return esc(q[promptI%q.length])}
- const e=['fire','water','air','earth','ether'][promptI%5];return `<b style="--c:var(--${e})">${ELNAME[e]}</b> · ${esc(WHEEL[e](n.label))}`}
+const PE=['fire','water','air','earth','ether'];
+const promptQ=n=>INFO[n.id]?INFO[n.id][1][promptI%INFO[n.id][1].length]:WHEEL[PE[promptI%5]](n.label);
+function promptHtml(n){const e=PE[promptI%5];return (INFO[n.id]?'':`<b style="--c:var(--${e})">${ELNAME[e]}</b> · `)+esc(promptQ(n))}
 function relsFor(n){return n.id==='ether'?['child']:n.id==='fire'?['project']:FIXED.includes(n.id)?['child','project']:n.proj?['child','sibling','parent','related']:['child','sibling','parent','related','project']}
 function relHint(n){const l=esc(n.label),p=N()[n.parent],ln=lensOf(n.id);
  return {child:`Adds a topic inside ${l}${ln&&!n.proj?`, under ${esc(ln)}`:''}.`,sibling:`Adds a topic beside ${l}${p?`, inside ${esc(p.label)}`:''}.`,
@@ -409,13 +472,22 @@ function connect(n){const v=$('conname').value.trim();if(!v)return $('conname').
  $('conhint').innerHTML=`${said} added: <button data-go="${esc(x.id)}">${esc(x.label)}</button>`;$('conname').focus({preventScroll:true})}
 function showFacet(k){facet=k;$('fack').value=k;const i=$('facv');i.value=nd(focus).f[k]||'';i.placeholder='e.g. '+FACETS.find(x=>x[0]===k)[2]}
 let helpStep=0,helpRes=null;
-function render(){fireIndex();crumbs();lensbar();draw();card();$('n0').value=S.names[0];$('n1').value=S.names[1]}
+function render(){fireIndex();crumbs();lensbar();draw();card()}
 
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const n=nd(focus);
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.delnote)delNote=null;const n=nd(focus);
  if(t.dataset.fdim!==undefined){fdim=t.dataset.fdim==='1';return render()}
  if(t.dataset.gofire!==undefined)return go(t.dataset.gofire,'fire');
  if(!n||n.virtual){if(t.dataset.go!==undefined)return go(t.dataset.go,t.dataset.keep?true:undefined);return}
  if(t.dataset.act==='prompt'){promptI++;$('prompt').innerHTML=promptHtml(n);return}
+ if(t.dataset.act==='answerprompt')return answer(n,promptQ(n));
+ if(t.dataset.answer!==undefined)return answer(n,n.qs[+t.dataset.answer]);
+ if(t.dataset.act==='unanswer'){const k=dkey(n.id);draft(k,{...drafts[k],q:''});return card()}
+ if(t.dataset.savenote)return saveNote(n,t.dataset.savenote);
+ if(t.dataset.dropnote){const id=t.dataset.dropnote;draft(dkey(n.id,id==='new'?null:id),null);if(id!=='new')editing=null;return card()}
+ if(t.dataset.editnote){editing=t.dataset.editnote;card();return document.querySelector(`[data-compose="${editing}"] textarea`).focus()}
+ if(t.dataset.pin){const id=t.dataset.pin;n.pin=pinOf(n)===id?'':id;mark(n.id);wantOpen=id;return card()}
+ if(t.dataset.delnote)return deleteNote(n,t.dataset.delnote);
+ if(t.dataset.seen){pendSeen=+t.dataset.seen;if(me)S.seen={...S.seen,[me.id]:pendSeen};cache();schedule();return card()}
  if(t.dataset.act==='connect')return connect(n);
  if(t.dataset.pick!==undefined){const x=N()[t.dataset.pick];if(x){pick=x.id;$('conname').value=x.label;$('consug').hidden=true;$('conname').focus()}return}
  if(t.dataset.act==='facet'){const v=$('facv').value.trim();if(v)n.f[facet]=v;else delete n.f[facet];mark(n.id);const nx=FACETS.find(([k])=>!n.f[k]);if(v&&nx)facet=nx[0];return card()}
@@ -427,20 +499,20 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   const gid='u'+Date.now().toString(36);N()[gid]={id:gid,parent:n.id,label:v,el:n.el==='ether'&&n.id!=='ether'?'ether':n.el,note:'',f:{},links:[],by:'',talked:false};const l=lensOf(n.id);if(l)N()[gid].lens=l;
   ids.forEach(id=>{const c=N()[id];if(c){c.parent=gid;delete c.lens}});mark(gid,...ids);return render()}
  if(t.dataset.help){const v=t.dataset.help;if(v==='reset'){helpStep=0;helpRes=null}else if(v==='yes')helpRes=HELP[helpStep][1];else{helpStep++;if(helpStep>=HELP.length)helpRes='none'}return card()}
- if(t.dataset.go!==undefined){if(FIXED.includes(t.dataset.go)){helpStep=0;helpRes=null}return go(t.dataset.go,t.dataset.keep?true:undefined)}
+ if(t.dataset.go!==undefined){wantOpen=t.dataset.open||null;if(FIXED.includes(t.dataset.go)){helpStep=0;helpRes=null}return go(t.dataset.go,t.dataset.keep?true:undefined)}
  if(t.dataset.lens!==undefined){n.lensSel=t.dataset.lens;mark(n.id);return render()}
  if(t.dataset.unlink!==undefined){n.links=n.links.filter(x=>x!==t.dataset.unlink);const o=N()[t.dataset.unlink];if(o)o.links=o.links.filter(x=>x!==n.id);mark(n.id,t.dataset.unlink);return render()}
- if(t.dataset.by!==undefined){n.by=t.dataset.by===''?'':+t.dataset.by;mark(n.id);return card()}
  if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;if(gone.some(id=>N()[id].themes)){N().ether.setup=true;mark('ether')}gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
 document.addEventListener('input',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
- if(t.dataset.f){const was=started(n);n[t.dataset.f]=t.value;mark(n.id);if(started(n)!==was)draw()}
- else if(t.id==='conname'){pick=null;suggest()}
- else if(t.id==='n0'||t.id==='n1'){S.names[+t.id[1]]=t.value||(t.id==='n0'?'One':'Two');markNames()}});
+ if(t.dataset.nf){const c=t.closest('[data-compose]'),id=c.dataset.compose,k=dkey(n.id,id==='new'?null:id),x=id===OLD?{text:n.note}:(n.notes||{})[id];
+  const d={text:c.querySelector('textarea').value,title:c.querySelector('input').value},q=(drafts[k]||{}).q;if(q)d.q=q;if(!x||d.text!==x.text||d.title!==(x.title||''))draft(k,d);else draft(k,null);
+  if(id==='new')c.lastElementChild.hidden=!d.text}
+ else if(t.dataset.f){n[t.dataset.f]=t.value;mark(n.id)}
+ else if(t.id==='conname'){pick=null;suggest()}});
 document.addEventListener('change',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.f==='label'){if(!t.value.trim()){t.value=n.label='Untitled';mark(n.id)}crumbs();draw()}
  if(t.id==='fack')showFacet(t.value);
- if(t.id==='conrel'){rel=t.value;pick=null;$('conhint').innerHTML=relHint(n);suggest()}
- if(t.id==='n0'||t.id==='n1')card()});
+ if(t.id==='conrel'){rel=t.value;pick=null;$('conhint').innerHTML=relHint(n);suggest()}});
 document.addEventListener('keydown',e=>{const K={conname:'connect',facv:'facet',newq:'q'}[e.target.id];if(K&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${K}]`).click()}});
 $('q').addEventListener('input',()=>{const v=$('q').value.trim().toLowerCase(),r=$('res');if(!v){r.hidden=true;return}
  const m=Object.values(N()).filter(n=>n.label.toLowerCase().includes(v)).slice(0,6);
@@ -459,7 +531,7 @@ $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.
  if(!confirm(`Replace the whole shared map with “${f.name}”? This changes it for both of you. Export the current map first if you might want it back.`))return;
  status('saving');try{const r=await req('PUT',{replace:data});if(denied(r))return;
   if(!r.ok){const j=await r.json().catch(()=>({}));return alert('Import failed: '+(j.error||r.status))}
-  pend={};pendNames=false;S=data;ver=(await r.json()).version;cache();upgradeV3();focus='ether';render();status('saved')}
+  pend={};pendNames=false;pendNotes={};pendSeen=0;S=data;ver=(await r.json()).version;cache();upgradeV3();focus='ether';render();status('saved')}
  catch(err){status('error')}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/service-worker.js',{scope:'/'}).catch(()=>{});
 // One-time upgrades for maps saved before Fire shared Air's tree and Ether had Themes.
@@ -476,7 +548,7 @@ function upgradeV3(){
   if(t){n.parent=t;delete n.lens;n.links=n.links.filter(x=>x!==t);N()[t].links=N()[t].links.filter(x=>x!==n.id);ch.push(t);
    const rn={Photography:'Our photography',Cooking:'Our cooking'}[n.label];if(rn)n.label=rn}
   n.proj=true;n.el='fire';ch.push(n.id)});
- old.forEach(n=>{if(hadKids.has(n.id)&&!kidsAll(n.id).length&&!n.note&&!n.links.length){delete N()[n.id];ch.push(n.id)}});
+ old.forEach(n=>{if(hadKids.has(n.id)&&!kidsAll(n.id).length&&!notesOf(n).length&&!n.links.length){delete N()[n.id];ch.push(n.id)}});
  // Themes and examples are added once. Themes being there (or ether.setup, set when they are
  // deleted) means that already happened, so anything deleted since stays deleted.
  if(N().ether.setup||A().some(n=>n.themes)){if(ch.length)mark(...new Set(ch));return}

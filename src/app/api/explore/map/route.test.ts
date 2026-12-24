@@ -23,7 +23,8 @@ const mockPut = putMap as jest.Mock;
 const URL_ = 'http://x/api/explore/map';
 const put = (body: unknown) => PUT(new Request(URL_, { method: 'PUT', body: typeof body === 'string' ? body : JSON.stringify(body) }));
 const map = { v: 2, names: ['A', 'B'], nodes: { ether: { id: 'ether', parent: null, label: 'Ether' } } };
-const signedIn = (email = 'a@example.com') => mockAuth.mockResolvedValue({ user: { email } });
+const signedIn = (email = 'a@example.com') => mockAuth.mockResolvedValue({ user: { id: 'u-1', name: 'Ann Example', email } });
+const me = { id: 'u-1', name: 'Ann' };
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -52,13 +53,13 @@ describe('GET /api/explore/map', () => {
   it('returns null and version 0 when there is no map yet', async () => {
     signedIn();
     mockGetMap.mockResolvedValue(null);
-    expect(await (await GET(new Request(URL_))).json()).toEqual({ data: null, version: 0, updatedAt: null });
+    expect(await (await GET(new Request(URL_))).json()).toEqual({ data: null, version: 0, updatedAt: null, me });
   });
 
   it('says unchanged when the version matches ?since', async () => {
     signedIn();
     mockGetVersion.mockResolvedValue(7);
-    expect(await (await GET(new Request(URL_ + '?since=7'))).json()).toEqual({ unchanged: true, version: 7 });
+    expect(await (await GET(new Request(URL_ + '?since=7'))).json()).toEqual({ unchanged: true, version: 7, me });
     expect(mockGetMap).not.toHaveBeenCalled();
   });
 
@@ -81,7 +82,7 @@ describe('PUT /api/explore/map', () => {
     const res = await put({ patch });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, version: 3 });
-    expect(mockPatch).toHaveBeenCalledWith(patch);
+    expect(mockPatch).toHaveBeenCalledWith(patch, me);
   });
 
   it('refuses a patch when there is no map yet', async () => {
