@@ -127,7 +127,7 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
       <div class="search"><input id="q" placeholder="Find a topic" aria-label="Find a topic" autocomplete="off"><div class="results" id="res" hidden></div></div>
     </div>
     <div class="fig"><svg id="map" role="img" aria-label="Topic map"></svg></div>
-    <p class="legend">A ring around a topic = it has notes or questions. A number = topics inside it.</p>
+    <p class="legend">A ring around a topic = it has notes or questions. A number = topics inside it. Red = something you’re making.</p>
   </section>
   <aside class="cardp" id="card" aria-live="polite"></aside>
 </main>
@@ -142,14 +142,15 @@ const ELNAME={ether:'Ether',life:'Life',everything:'Everything',unsorted:'Unsort
 const INFO={
  ether:['The space that holds the rest: meaning, purpose, the why. Below are Earth and Water: what you tend and who you relate to. Above are Air and Fire: what you take in and what you make. As above, so below.',['What matters most to you right now?','What do you think we are for, together?','What would you regret not doing?','Where do you feel part of something bigger?','What has this season of life taught you?','What do you hope is true?']],
  earth:['Upkeep: the practical things you keep running.',['What needs tending at home?','How is work treating you?','What money decision is coming up for us?','What does the family need this month?','What would make the week run easier?','What are we putting off?']],
- fire:['What you are making. Each project lives under the subject it belongs to (start one from that subject\u2019s card), and Fire shows only the branches where you have projects. Sort by dimension to see them by form.',['What are you making right now?','What is the hardest part of it?','What would you make if no one ever saw it?','When did you last lose track of time making something?','What has stalled, and why?','What do you want to start?']],
+ fire:['Only what you are making, and the subjects it belongs to. Sort by dimension to see it by form.',['What are you making right now?','What is the hardest part of it?','What would you make if no one ever saw it?','When did you last lose track of time making something?','What has stalled, and why?','What do you want to start?']],
  water:['Beings you relate to as a “you”: rings from Self out to God.',['How are we, really?','Who have you felt close to lately?','Who has been on your mind?','How are you treating yourself?','Where have you felt grace, or distance?','What needs saying?']],
- air:['Taking things in: every subject you can read, watch or study, in seven families.',['What have you read or seen that stuck with you?','What changed your mind lately?','What should we watch together?','What news is weighing on you?','What do you want to learn about next?','Which artist would you like to know more about?']]};
+ air:['What you take in and what you make. Every subject you can read, watch or study, in seven families, with your own projects beside them in red.',['What have you read or seen that stuck with you?','What changed your mind lately?','What should we watch together?','What news is weighing on you?','What do you want to learn about next?','Which artist would you like to know more about?']]};
+INFO.air[1]=INFO.air[1].flatMap((q,i)=>[q,INFO.fire[1][i]]);
 const WHEEL={fire:x=>`What could you make from, or around, ${x}?`,water:x=>`How do you feel about ${x}, and who shares it with you?`,air:x=>`What have you read, seen or heard that feeds ${x}?`,earth:x=>`What does ${x} need from your practical life: time, space, money?`,ether:x=>`Why does ${x} matter to you at all?`};
 const FACETS=[['core','What it is','a painting, a habit, a person'],['mat','Made of','oil, words, film'],['theme','Theme','loneliness, change'],['place','Where','France, our kitchen'],['time','When','1870s, this year']];
 const LENSSRC={Movements:'from genre lists','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'from bookstore and film genres',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
 const HELP=[['Do we relate to it as a “you”?','water'],['Are we making it?','fire'],['Are we maintaining or managing it?','earth'],['Are we studying or taking it in?','air'],['Is it about meaning, or why?','ether']];
-const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> Twins, like Family in Earth and in Water, only when you both agree.','<b>Lenses are questions, not places.</b> Asking how you feel about Work doesn’t move it to Water.','<b>Water’s list is closed:</b> Self to God, plus anything you both add. Everything else gets water only as a question.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A Fire project lives under its subject.</b> Start it from the subject’s card: your Dylan song goes under Music › Folk › Bob Dylan, and Fire shows it there.','<b>Make a new category only when three topics need it.</b>'];
+const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> Twins, like Family in Earth and in Water, only when you both agree.','<b>Lenses are questions, not places.</b> Asking how you feel about Work doesn’t move it to Water.','<b>Water’s list is closed:</b> Self to God, plus anything you both add. Everything else gets water only as a question.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A project lives under its subject.</b> Start it from the subject’s card: your Dylan song goes under Music › Folk › Bob Dylan, and shows there in red.','<b>Make a new category only when three topics need it.</b>'];
 
 function seed(){
  const N={};let c=0;
@@ -207,8 +208,9 @@ function ring(id){
  if(fm){if(V[id])return V[id].items.map(x=>N()[x]).filter(Boolean);
   if(id==='fire'){if(fdim)return Object.values(V);return kidsAll('air').filter(n=>PS.has(n.id)).concat(['earth','water'].filter(e=>PS.has(e)).map(e=>N()[e]),kidsAll('ether').filter(n=>!FIXED.includes(n.id)&&PS.has(n.id)),kidsAll('fire').filter(n=>n.proj))}
   return kidsAll(id).filter(n=>!n.ref&&PS.has(n.id))}
- let k=kidsAll(id).filter(n=>!n.proj&&(!n.lens||n.lens===lensOf(id)));
- if(id==='ether')return ['air','fire','water','earth'].map(x=>N()[x]);
+ let k=kidsAll(id).filter(n=>!n.lens||n.lens===lensOf(id));
+ if(id==='ether')return ['air','water','earth'].map(x=>N()[x]);
+ if(id==='air')k=k.concat(kidsAll('fire').filter(n=>n.proj));
  return k}
 const trail=id=>{const t=[];let n=N()[id];while(n){t.unshift(n);n=N()[n.parent]}return t};
 const desc=id=>{let out=[id];kidsAll(id).forEach(k=>out=out.concat(desc(k.id)));return out};
@@ -281,11 +283,13 @@ window.addEventListener('online',()=>{retryMs=0;if(hasPend())flush();else pull()
 setInterval(()=>{if(document.visibilityState==='visible'&&!hasPend())pull()},15000);
 // keep: true when moving within the current view (map taps, the trail), 'fire' to open a subject in Fire.
 function go(id,keep){if(N()[id]&&N()[id].ref&&N()[N()[id].ref])id=N()[id].ref;fireIndex();if(!nd(id))id='ether';const n=nd(id);
- fm=id!=='ether'&&!!(n.virtual||n.proj||id==='fire'||(keep===true&&fm&&PS.has(id))||(keep==='fire'&&PS.has(id)));
+ fm=id!=='ether'&&id!=='air'&&!!(n.virtual||id==='fire'||(keep===true&&fm&&PS.has(id))||(keep==='fire'&&PS.has(id)));
  focus=id;delArm=false;$('res').hidden=true;render()}
-// ---------- Fire shares Air's tree ----------
-// A project is a topic marked proj:true that hangs under the subject it belongs to (or straight
-// under Fire). Fire shows the same tree as Air, but only the branches that hold projects.
+// ---------- Air & Fire are one place ----------
+// A project (Fire) is a topic marked proj:true that hangs under the subject it belongs to, or
+// straight under Fire. The Air map shows subjects and projects together; focusing Fire is the
+// "Projects only" view (fm), which keeps just the branches that hold projects.
+const nameOf=n=>n.id==='air'?'Air & Fire':n.id==='fire'?'Projects':n.label;
 // "By dimension" regroups the projects by the arts' five dimensions (from Air › Arts & Letters).
 let PS=new Set(),V={};
 function nd(id){return N()[id]||V[id]}
@@ -351,31 +355,31 @@ function news(){if(!me)return [];const since=(S.seen||{})[me.id]||0;
  return (S.log||[]).filter(e=>{const t=N()[e.id];return e.at>since&&e.by!==me.id&&t&&(e.kind!=='note'||(t.notes||{})[e.note])&&(e.kind!=='question'||(t.qs||[]).includes(e.q))}).reverse()}
 function newsHtml(){const a=news();if(!a.length)return `<div class="new"><h3>What’s new</h3><p class="src" style="margin:0 0 8px">Nothing new from anyone else. What they add will show up here.</p></div>`;
  const it=e=>{const t=N()[e.id],what=e.kind==='note'?titleOf(t.notes[e.note]):e.kind==='question'?e.q:'New topic';
-  return `<button class="it" data-go="${esc(e.id)}"${e.kind==='note'?` data-open="${esc(e.note)}"`:''}><span><b>${esc(t.label)}</b><small>${esc(e.who)} · ${esc(day(e.at))}</small></span><i>${e.kind==='question'?'Question: ':e.kind==='note'?'Note: ':''}${esc(what)}</i></button>`};
+  return `<button class="it" data-go="${esc(e.id)}"${e.kind==='note'?` data-open="${esc(e.note)}"`:''}><span><b>${esc(nameOf(t))}</b><small>${esc(e.who)} · ${esc(day(e.at))}</small></span><i>${e.kind==='question'?'Question: ':e.kind==='note'?'Note: ':''}${esc(what)}</i></button>`};
  return `<div class="new"><h3>What’s new (${a.length})</h3>${a.slice(0,6).map(it).join('')}${a.length>6?`<details><summary>Show ${a.length-6} more</summary>${a.slice(6).map(it).join('')}</details>`:''}<button class="txt" data-seen="${a[0].at}">Mark all as seen</button></div>`}
 const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
 function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
 const svg=$('map');
 function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
- const f=nd(focus),kids=ring(focus),k=kids.length,cx=W/2,hub=focus==='ether',cy=hub?H/2:H/2-9,col=n=>fm&&!FIXED.includes(n.id)?'fire':n.el,cnt=n=>n.virtual?n.items.length:fm?kidsAll(n.id).filter(c=>PS.has(c.id)).length:kidsAll(n.id).filter(c=>!c.proj).length;
+ const f=nd(focus),kids=ring(focus),k=kids.length,cx=W/2,hub=focus==='ether',cy=hub?H/2:H/2-9,col=n=>fm&&!FIXED.includes(n.id)?'fire':n.el,cnt=n=>n.virtual?n.items.length:fm?kidsAll(n.id).filter(c=>PS.has(c.id)).length:kidsAll(n.id).length+(n.id==='air'?kidsAll('fire').filter(c=>c.proj).length:0);
  // Leave room for the top circle and for the bottom circle plus its label (cy sits 9px high to share it).
  const size=R=>k?Math.max(16,Math.min(36,R*Math.sin(Math.PI/Math.max(k,4))*.5)):0,R0=Math.min(W/2-54,H/2-48);
- const R=Math.max(90,hub?R0:Math.min(R0,H/2-size(R0)-18)),cr=Math.max(34,Math.min(60,R*.36)),nr=size(R);
+ const R=Math.max(90,hub?R0:Math.min(R0,H/2-size(R0)-18)),cr=Math.max(34,Math.min(60,R*.36)),nr=size(R),ry=hub?Math.max(R,Math.min(H/2-54,R*1.5)):R; // on tall, narrow screens Ether's view stretches upward
  const room=k>2?2*R*Math.sin(Math.PI/k)*.95:160,mc=Math.max(7,Math.floor(Math.min(room,W<520?110:160)/7.2));
- let s=`<circle class="orbit" cx="${cx}" cy="${cy}" r="${R}"/>`;
- const pts=kids.map((n,i)=>{const a=(focus==='ether'?-3*Math.PI/4:-Math.PI/2)+i*2*Math.PI/k;return [n,cx+R*Math.cos(a),cy+R*Math.sin(a)]});
- if(focus==='ether')s+=`<line class="orbit" x1="${cx-R-30}" y1="${cy}" x2="${cx+R+30}" y2="${cy}"/><text class="half" x="${cx}" y="${cy-R-6}" text-anchor="middle">Above</text><text class="half" x="${cx}" y="${cy+R+22}" text-anchor="middle">Below</text>`;
+ let s=`<ellipse class="orbit" cx="${cx}" cy="${cy}" rx="${R}" ry="${ry}"/>`;
+ const pts=kids.map((n,i)=>{const a=hub?[-Math.PI/2,Math.PI/4,3*Math.PI/4][i]:-Math.PI/2+i*2*Math.PI/k;return [n,cx+R*Math.cos(a),cy+ry*Math.sin(a)]});
+ if(focus==='ether')s+=`<line class="orbit" x1="${cx-R-30}" y1="${cy}" x2="${cx+R+30}" y2="${cy}"/><text class="half" x="${cx-R*.74}" y="${cy-ry*.74}" text-anchor="middle">Above</text><text class="half" x="${cx}" y="${cy+ry+22}" text-anchor="middle">Below</text>`;
  pts.forEach(([,x,y])=>s+=`<line class="spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`);
- const node=(n,x,y,r,m)=>{const fx=FIXED.includes(n.id),ch=cnt(n);
-  s+=`<g class="node" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}"><title>${esc(n.label)}</title>${started(n)?`<circle class="done" cx="${x}" cy="${y}" r="${r+5}"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${r}" style="fill:var(--${col(n)})${fm&&!n.proj&&!fx?';opacity:.62':''}"/>`;
-  if(fx)s+=glyph(n.el,x,y,r*.42);else if(n.proj&&!ch)s+=glyph('fire',x,y,r*.38);else if(ch)s+=`<text x="${x}" y="${y+5}" text-anchor="middle" style="font:700 13px Figtree,sans-serif;fill:#fff">${ch}</text>`;
-  s+=`<text class="lbl" x="${x}" y="${y+r+18}" text-anchor="middle">${esc(cut(n.label,m)+(n.ref?' \u2197':''))}</text></g>`};
+ const node=(n,x,y,r,m,up)=>{const fx=FIXED.includes(n.id),ch=cnt(n);
+  s+=`<g class="node" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(nameOf(n))}"><title>${esc(nameOf(n))}</title>${started(n)?`<circle class="done" cx="${x}" cy="${y}" r="${r+5}"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${r}" style="fill:var(--${col(n)})${fm&&!n.proj&&!fx?';opacity:.62':''}"/>`;
+  if(fx)s+=glyph(n.id==='air'?'everything':n.el,x,y,r*.42);else if(n.proj&&!ch)s+=glyph('fire',x,y,r*.38);else if(ch)s+=`<text x="${x}" y="${y+5}" text-anchor="middle" style="font:700 13px Figtree,sans-serif;fill:#fff">${ch}</text>`;
+  s+=`<text class="lbl" x="${x}" y="${up?y-r-8:y+r+18}" text-anchor="middle">${esc(cut(nameOf(n),m)+(n.ref?' \u2197':''))}</text></g>`};
  pts.forEach(([n,x,y])=>node(n,x,y,FIXED.includes(n.id)?nr*1.18:nr,mc));
  if(focus==='ether'){const ex=kidsAll('ether').filter(n=>!FIXED.includes(n.id)),sides=[ex.filter((_,i)=>i%2===0),ex.filter((_,i)=>i%2===1)],er=Math.max(14,Math.min(20,R*.11)),em=W<520?10:16;
-  sides.forEach((list,side)=>list.forEach((n,i)=>{const m=list.length,t=m===1?.8:.6+.4*i/(m-1);node(n,cx+(side?1:-1)*R*t,cy,er,em)}))}
- const fx=FIXED.includes(f.id),lines=wrap2(f.label,Math.floor(cr*1.7/7.5));
+  sides.forEach((list,side)=>list.forEach((n,i)=>{const m=list.length,nar=W<520,t=m===1?.8:nar?.66+.42*i/(m-1):.6+.4*i/(m-1);node(n,cx+(side?1:-1)*R*t,cy,er,em,nar&&m>1&&i%2===0)}))}
+ const fx=FIXED.includes(f.id),lines=wrap2(nameOf(f),Math.floor(cr*1.7/7.5));
  s+=`<g>${started(f)?`<circle class="done" cx="${cx}" cy="${cy}" r="${cr+5}"/>`:''}<circle cx="${cx}" cy="${cy}" r="${cr}" style="fill:var(--${col(f)})"/>`;
- if(fx)s+=glyph(f.el,cx,cy-cr*.22,cr*.3);
+ if(fx)s+=glyph(f.id==='air'?'everything':f.el,cx,cy-cr*.22,cr*.3);
  const ty=fx?cy+cr*.42:cy+(lines[1]?-2:5);
  s+=`<text x="${cx}" y="${ty}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[0])}</text>`;
  if(lines[1]&&!fx)s+=`<text x="${cx}" y="${ty+17}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[1])}</text>`;
@@ -386,31 +390,30 @@ const ro=new ResizeObserver(draw);ro.observe(svg);
 svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)go(g.dataset.id,true)});
 svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id,true)}});
 
-function crumbs(){const f=nd(focus);let t=f.virtual?[N().ether,N().fire,f]:trail(focus);
- if(fm&&!f.virtual)t=[N().ether,N().fire,...t.slice(1).filter(x=>x.id!=='air'&&x.id!=='fire')];
- $('crumbs').innerHTML=t.map((n,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(n.id)}" data-keep="1">${esc(n.label)}</button>`).join('')}
+function crumbs(){const f=nd(focus);let t=f.virtual?[N().ether,N().air,N().fire,f]:trail(focus);
+ if(fm&&!f.virtual)t=[N().ether,N().air,N().fire,...t.slice(1).filter(x=>x.id!=='air'&&x.id!=='fire')];
+ $('crumbs').innerHTML=t.map((n,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(n.id)}" data-keep="1">${esc(nameOf(n))}</button>`).join('')}
 function lensbar(){const n=nd(focus);
- if(fm){$('lens').innerHTML=focus==='fire'?`<span class="src">Sort by</span><button class="chip${fdim?'':' on'}" data-fdim="0">By subject</button><button class="chip${fdim?' on':''}" data-fdim="1">By dimension</button>`:'';return}
+ const show=fm||focus==='air'||(focus!=='ether'&&!n.proj&&PS.has(focus))?`<span class="src">Show</span><button class="chip${fm?'':' on'}" data-only="0">Everything</button><button class="chip${fm?' on':''}" data-only="1">Projects only</button>`:'';
+ if(fm){$('lens').innerHTML=show+(focus==='fire'?`<span class="src">Sort by</span><button class="chip${fdim?'':' on'}" data-fdim="0">By subject</button><button class="chip${fdim?' on':''}" data-fdim="1">By dimension</button>`:'');return}
  const L=n.lenses;
- $('lens').innerHTML=L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]||'your own lens')}</span>`:''}
+ $('lens').innerHTML=show+(L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]||'your own lens')}</span>`:'')}
 function card(){const n=nd(focus),fx=FIXED.includes(n.id),same=cardFor===focus,open=new Set(same?[...document.querySelectorAll('.nt[open]')].map(d=>d.dataset.nid):[pinOf(nd(focus))]),wasOpen=same&&!!$('more')&&$('more').open;if(!same){promptI=0;editing=delNote=null}
  const jump=wantOpen;if(jump)open.add(jump);wantOpen=null;
- if(n.virtual){cardFor=focus;$('card').innerHTML=`<div class="tag" style="--c:var(--fire)"><i></i>Fire · by dimension</div><h2 class="ttl" style="padding:4px 0">${esc(n.label)}</h2><h3>Projects</h3><div class="links">${n.items.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(N()[id].label)}</button>`).join('')}</div>`;return}
- let h=`<div class="tag" style="--c:var(--${n.el})"><i></i>${esc(ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · seen from Fire':''}${n.lens?` · ${esc(n.lens)}`:''}</div>
- <input class="ttl" data-f="label" value="${esc(n.label)}" aria-label="Topic name" ${fx?'readonly':''}>`;
+ if(n.virtual){cardFor=focus;$('card').innerHTML=`<div class="tag" style="--c:var(--fire)"><i></i>Projects · by dimension</div><h2 class="ttl" style="padding:4px 0">${esc(n.label)}</h2><h3>Projects</h3><div class="links">${n.items.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(N()[id].label)}</button>`).join('')}</div>`;return}
+ let h=`<div class="tag" style="--c:var(--${n.el})"><i></i>${esc(n.id==='air'?'Air & Fire':ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · projects only':''}${n.lens?` · ${esc(n.lens)}`:''}</div>
+ <input class="ttl" data-f="label" value="${esc(nameOf(n))}" aria-label="Topic name" ${fx?'readonly':''}>`;
  if(INFO[n.id])h+=`<p class="def">${esc(INFO[n.id][0])}</p>`;
  if(n.id==='ether')h+=newsHtml();
  const qs=n.qs||[];
  h+=`<h3>Questions</h3>${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span style="flex:1">${esc(q)}</span><button class="txt" data-answer="${i}">Answer</button><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="prompt"><p id="prompt">${promptHtml(n)}</p><button data-act="answerprompt">Answer</button> &nbsp; <button data-act="prompt">Show another</button></div>
  <div class="row" style="flex-wrap:nowrap"><input id="newq" aria-label="Add your own question" placeholder="Add your own question"><button class="btn" data-act="q">Add</button></div>`;
  h+=notesHtml(n,open);
- if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Ether and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${ELNAME[helpRes]}</b>.</p><div class="row"><button class="chip" data-go="${helpRes}">Open ${ELNAME[helpRes]}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div>`}
+ if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Ether and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${helpHome()}</b>${helpRes==='fire'?', as a project under its subject':''}.</p><div class="row"><button class="chip" data-go="${helpRes==='fire'?'air':helpRes}">Open ${helpHome()}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div>`}
  const rels=relsFor(n);if(!same||!rels.includes(rel))rel=fm&&rels.includes('project')?'project':rels[0];pick=null;
  const lk=(n.links||[]).filter(id=>N()[id]),chips=x=>x.map(id=>`<span class="lk"><button data-go="${esc(id)}">${esc(N()[id].label)}</button><button data-unlink="${esc(id)}" aria-label="Remove link to ${esc(N()[id].label)}">×</button></span>`).join('');
- const pj=n.id==='ether'?[]:kidsAll(n.id).filter(c=>c.proj),th=lk.filter(inThemes),other=lk.filter(id=>!th.includes(id)),rows=[];
- if(!fx&&N()[n.parent])rows.push(['Parent',`<button class="chip" data-go="${esc(n.parent)}">${esc(N()[n.parent].label)}</button>`]);
- if(pj.length)rows.push([n.proj?'Parts':'Projects',pj.map(c=>`<button class="chip" data-go="${esc(c.id)}">${esc(c.label)}</button>`).join('')+(!fm&&!n.proj?`<button class="chip" data-gofire="${esc(n.id)}">See in Fire</button>`:'')]);
- else if(!fm&&!n.proj&&!fx&&PS.has(n.id))rows.push(['Projects',`<button class="chip" data-gofire="${esc(n.id)}">See this branch in Fire</button>`]);
+ const th=lk.filter(inThemes),other=lk.filter(id=>!th.includes(id)),rows=[];
+ if(!fx&&N()[n.parent])rows.push(['Parent',`<button class="chip" data-go="${esc(n.parent)}">${esc(nameOf(N()[n.parent]))}</button>`]);
  if(!fx&&th.length)rows.push(['Themes',chips(th)]);
  if(!fx&&other.length)rows.push(['Related',chips(other)]);
  h+=`<h3>Connections</h3>${rows.length?`<div class="conn">${rows.map(([l,x])=>`<span>${l}</span><div class="links">${x}</div>`).join('')}</div>`:''}
@@ -420,8 +423,8 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id),same=cardFor===focus,o
   h+=`<h3>Facets</h3>${have.length?`<div class="conn">${have.map(([k,l])=>`<span>${l}</span><div class="links"><span class="lk"><button data-facet="${k}" aria-label="Edit ${l}">${esc(n.f[k])}</button><button data-delfacet="${k}" aria-label="Remove ${l}">×</button></span></div>`).join('')}</div>`:''}
  <div class="pair"><select id="fack" aria-label="Facet">${FACETS.map(([k,l])=>`<option value="${k}"${k===facet?' selected':''}>${l}</option>`).join('')}</select><input id="facv" aria-label="Facet value" value="${esc(n.f[facet]||'')}" placeholder="e.g. ${esc(FACETS.find(x=>x[0]===facet)[2])}"><button class="btn" data-act="facet">Save</button></div>`}
  let more='';
- const grp=fm?[]:ring(n.id).filter(c=>!FIXED.includes(c.id)&&!c.ref);
- if(grp.length>=2)more+=`<h3>Group topics inside ${esc(n.label)}</h3><input id="lvname" aria-label="Name of the new group" placeholder="Name of the new group"><div class="checks">${grp.map(c=>`<label><input type="checkbox" class="lvk" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('')}</div><button class="btn" data-act="level">Group the ticked topics</button>`;
+ const grp=fm?[]:ring(n.id).filter(c=>!FIXED.includes(c.id)&&!c.ref&&!c.proj);
+ if(grp.length>=2)more+=`<h3>Group topics inside ${esc(nameOf(n))}</h3><input id="lvname" aria-label="Name of the new group" placeholder="Name of the new group"><div class="checks">${grp.map(c=>`<label><input type="checkbox" class="lvk" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('')}</div><button class="btn" data-act="level">Group the ticked topics</button>`;
  if(n.id==='ether'){more+=`<h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;more+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)),d=all.filter(started).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
  if(!fx)more+=`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="del">${delArm?'Tap again to delete this and everything inside':'Delete topic'}</button></div>`;
  if(more)h+=`<details class="ins" id="more"${wasOpen?' open':''}><summary>More</summary>${more}</details>`;
@@ -437,9 +440,9 @@ const PE=['fire','water','air','earth','ether'];
 const promptQ=n=>INFO[n.id]?INFO[n.id][1][promptI%INFO[n.id][1].length]:WHEEL[PE[promptI%5]](n.label);
 function promptHtml(n){const e=PE[promptI%5];return (INFO[n.id]?'':`<b style="--c:var(--${e})">${ELNAME[e]}</b> · `)+esc(promptQ(n))}
 function relsFor(n){return n.id==='ether'?['child']:n.id==='fire'?['project']:FIXED.includes(n.id)?['child','project']:n.proj?['child','sibling','parent','related']:['child','sibling','parent','related','project']}
-function relHint(n){const l=esc(n.label),p=N()[n.parent],ln=lensOf(n.id);
- return {child:`Adds a topic inside ${l}${ln&&!n.proj?`, under ${esc(ln)}`:''}.`,sibling:`Adds a topic beside ${l}${p?`, inside ${esc(p.label)}`:''}.`,
-  parent:`A new name adds a level above ${l}. An existing topic moves ${l} into it.`,related:`Links ${l} to an existing topic. Neither one moves.`,project:`Adds something you’re making. It also shows in Fire.`}[rel]}
+function relHint(n){const l=esc(nameOf(n)),p=N()[n.parent],ln=lensOf(n.id);
+ return {child:`Adds a topic inside ${l}${ln&&!n.proj?`, under ${esc(ln)}`:''}.`,sibling:`Adds a topic beside ${l}${p?`, inside ${esc(nameOf(p))}`:''}.`,
+  parent:`A new name adds a level above ${l}. An existing topic moves ${l} into it.`,related:`Links ${l} to an existing topic. Neither one moves.`,project:`Adds something you’re making. It shows on the map in red.`}[rel]}
 // Which existing topics can be used with the chosen relationship. A topic can't go inside itself,
 // and only projects can live inside a project (or directly in Fire).
 function canPick(n,x){
@@ -461,7 +464,7 @@ function connect(n){const v=$('conname').value.trim();if(!v)return $('conname').
   n.links.push(x.id);if(!x.links.includes(n.id))x.links.push(n.id);mark(n.id,x.id)}
  else if(x){
   const [what,into]=rel==='parent'?[n,x]:[x,home];
-  if(!confirm(`Move “${what.label}” and everything inside it into “${into.label}”?`))return;
+  if(!confirm(`Move “${what.label}” and everything inside it into “${nameOf(into)}”?`))return;
   moveTo(what,into,rel==='parent'?lensOf(into.id):lens)}
  else{
   const id='u'+Date.now().toString(36),proj=rel==='project'||(rel==='parent'?!!n.proj:!!home.proj||(rel==='sibling'&&!!n.proj));
@@ -473,11 +476,13 @@ function connect(n){const v=$('conname').value.trim();if(!v)return $('conname').
  $('conhint').innerHTML=`${said} added: <button data-go="${esc(x.id)}">${esc(x.label)}</button>`;$('conname').focus({preventScroll:true})}
 function showFacet(k){facet=k;$('fack').value=k;const i=$('facv');i.value=nd(focus).f[k]||'';i.placeholder='e.g. '+FACETS.find(x=>x[0]===k)[2]}
 let helpStep=0,helpRes=null;
+const helpHome=()=>esc(helpRes==='fire'||helpRes==='air'?'Air & Fire':ELNAME[helpRes]);
 function render(){fireIndex();crumbs();lensbar();draw();card()}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.delnote)delNote=null;const n=nd(focus);
  if(t.dataset.fdim!==undefined){fdim=t.dataset.fdim==='1';return render()}
- if(t.dataset.gofire!==undefined)return go(t.dataset.gofire,'fire');
+ if(t.dataset.only==='1')return fm?undefined:go(focus==='air'?'fire':focus,'fire');
+ if(t.dataset.only==='0')return go(focus==='fire'||n.virtual?'air':focus);
  if(!n||n.virtual){if(t.dataset.go!==undefined)return go(t.dataset.go,t.dataset.keep?true:undefined);return}
  if(t.dataset.act==='prompt'){promptI++;$('prompt').innerHTML=promptHtml(n);return}
  if(t.dataset.act==='answerprompt')return answer(n,promptQ(n));
