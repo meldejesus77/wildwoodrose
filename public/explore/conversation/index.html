@@ -399,14 +399,11 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id),same=cardFor===focus,o
  <input class="ttl" data-f="label" value="${esc(n.label)}" aria-label="Topic name" ${fx?'readonly':''}>`;
  if(INFO[n.id])h+=`<p class="def">${esc(INFO[n.id][0])}</p>`;
  if(n.id==='ether')h+=newsHtml();
- h+=notesHtml(n,open);
  const qs=n.qs||[];
  h+=`<h3>Questions</h3>${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span style="flex:1">${esc(q)}</span><button class="txt" data-answer="${i}">Answer</button><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="prompt"><p id="prompt">${promptHtml(n)}</p><button data-act="answerprompt">Answer</button> &nbsp; <button data-act="prompt">Show another</button></div>
  <div class="row" style="flex-wrap:nowrap"><input id="newq" aria-label="Add your own question" placeholder="Add your own question"><button class="btn" data-act="q">Add</button></div>`;
+ h+=notesHtml(n,open);
  if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Ether and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${ELNAME[helpRes]}</b>.</p><div class="row"><button class="chip" data-go="${helpRes}">Open ${ELNAME[helpRes]}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div>`}
- if(!fx){const have=FACETS.filter(([k])=>n.f[k]);if(!same)facet=(FACETS.find(([k])=>!n.f[k])||FACETS[0])[0];
-  h+=`<h3>Facets</h3>${have.length?`<div class="conn">${have.map(([k,l])=>`<span>${l}</span><div class="links"><span class="lk"><button data-facet="${k}" aria-label="Edit ${l}">${esc(n.f[k])}</button><button data-delfacet="${k}" aria-label="Remove ${l}">×</button></span></div>`).join('')}</div>`:''}
- <div class="pair"><select id="fack" aria-label="Facet">${FACETS.map(([k,l])=>`<option value="${k}"${k===facet?' selected':''}>${l}</option>`).join('')}</select><input id="facv" aria-label="Facet value" value="${esc(n.f[facet]||'')}" placeholder="e.g. ${esc(FACETS.find(x=>x[0]===facet)[2])}"><button class="btn" data-act="facet">Save</button></div>`}
  const rels=relsFor(n);if(!same||!rels.includes(rel))rel=fm&&rels.includes('project')?'project':rels[0];pick=null;
  const lk=(n.links||[]).filter(id=>N()[id]),chips=x=>x.map(id=>`<span class="lk"><button data-go="${esc(id)}">${esc(N()[id].label)}</button><button data-unlink="${esc(id)}" aria-label="Remove link to ${esc(N()[id].label)}">×</button></span>`).join('');
  const pj=n.id==='ether'?[]:kidsAll(n.id).filter(c=>c.proj),th=lk.filter(inThemes),other=lk.filter(id=>!th.includes(id)),rows=[];
@@ -418,6 +415,9 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id),same=cardFor===focus,o
  h+=`<h3>Connections</h3>${rows.length?`<div class="conn">${rows.map(([l,x])=>`<span>${l}</span><div class="links">${x}</div>`).join('')}</div>`:''}
  <div class="pair"><select id="conrel" aria-label="Relationship">${rels.map(r=>`<option value="${r}"${r===rel?' selected':''}>${RELS[r]}</option>`).join('')}</select><input id="conname" aria-label="Topic name" placeholder="Topic name" autocomplete="off"><button class="btn" data-act="connect">Add</button></div>
  <div class="sug" id="consug" hidden></div><p class="hint" id="conhint" role="status">${relHint(n)}</p>`;
+ if(!fx){const have=FACETS.filter(([k])=>n.f[k]);if(!same)facet=(FACETS.find(([k])=>!n.f[k])||FACETS[0])[0];
+  h+=`<h3>Facets</h3>${have.length?`<div class="conn">${have.map(([k,l])=>`<span>${l}</span><div class="links"><span class="lk"><button data-facet="${k}" aria-label="Edit ${l}">${esc(n.f[k])}</button><button data-delfacet="${k}" aria-label="Remove ${l}">×</button></span></div>`).join('')}</div>`:''}
+ <div class="pair"><select id="fack" aria-label="Facet">${FACETS.map(([k,l])=>`<option value="${k}"${k===facet?' selected':''}>${l}</option>`).join('')}</select><input id="facv" aria-label="Facet value" value="${esc(n.f[facet]||'')}" placeholder="e.g. ${esc(FACETS.find(x=>x[0]===facet)[2])}"><button class="btn" data-act="facet">Save</button></div>`}
  let more='';
  const grp=fm?[]:ring(n.id).filter(c=>!FIXED.includes(c.id)&&!c.ref);
  if(grp.length>=2)more+=`<h3>Group topics inside ${esc(n.label)}</h3><input id="lvname" aria-label="Name of the new group" placeholder="Name of the new group"><div class="checks">${grp.map(c=>`<label><input type="checkbox" class="lvk" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('')}</div><button class="btn" data-act="level">Group the ticked topics</button>`;
