@@ -56,8 +56,8 @@ textarea{min-height:90px;resize:vertical}
 .results{position:absolute;z-index:5;left:0;right:0;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:4px;overflow:hidden}
 .results button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;font:15px Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}
 .results button:hover{background:var(--bg)}
-.fig{position:relative;min-height:470px;margin-top:8px}
-@media(max-width:600px){.fig{min-height:370px}}
+.fig{position:relative;min-height:clamp(420px,calc(100vh - 440px),640px);margin-top:8px}
+@media(max-width:600px){.fig{min-height:410px}}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 svg .node{cursor:pointer}svg .node:hover circle.b{filter:brightness(1.12)}
 svg .lbl{font:600 13px Figtree,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
@@ -357,9 +357,10 @@ const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
 function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
 const svg=$('map');
 function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
- const f=nd(focus),kids=ring(focus),k=kids.length,cx=W/2,cy=H/2,col=n=>fm&&!FIXED.includes(n.id)?'fire':n.el,cnt=n=>n.virtual?n.items.length:fm?kidsAll(n.id).filter(c=>PS.has(c.id)).length:kidsAll(n.id).filter(c=>!c.proj).length;
- const R=Math.max(90,Math.min(W/2-54,H/2-48)),cr=Math.max(34,Math.min(60,R*.36));
- const nr=k?Math.max(16,Math.min(40,R*Math.sin(Math.PI/Math.max(k,4))*.55)):0;
+ const f=nd(focus),kids=ring(focus),k=kids.length,cx=W/2,hub=focus==='ether',cy=hub?H/2:H/2-9,col=n=>fm&&!FIXED.includes(n.id)?'fire':n.el,cnt=n=>n.virtual?n.items.length:fm?kidsAll(n.id).filter(c=>PS.has(c.id)).length:kidsAll(n.id).filter(c=>!c.proj).length;
+ // Leave room for the top circle and for the bottom circle plus its label (cy sits 9px high to share it).
+ const size=R=>k?Math.max(16,Math.min(36,R*Math.sin(Math.PI/Math.max(k,4))*.5)):0,R0=Math.min(W/2-54,H/2-48);
+ const R=Math.max(90,hub?R0:Math.min(R0,H/2-size(R0)-18)),cr=Math.max(34,Math.min(60,R*.36)),nr=size(R);
  const room=k>2?2*R*Math.sin(Math.PI/k)*.95:160,mc=Math.max(7,Math.floor(Math.min(room,W<520?110:160)/7.2));
  let s=`<circle class="orbit" cx="${cx}" cy="${cy}" r="${R}"/>`;
  const pts=kids.map((n,i)=>{const a=(focus==='ether'?-3*Math.PI/4:-Math.PI/2)+i*2*Math.PI/k;return [n,cx+R*Math.cos(a),cy+R*Math.sin(a)]});
