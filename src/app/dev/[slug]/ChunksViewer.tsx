@@ -100,6 +100,7 @@ function renderMarkdown(content: string): React.ReactNode {
 
     const olMatch = line.match(/^(\d+)\.\s+(.*)/)
     const ulMatch = line.match(/^[-*]\s+(.*)/)
+    const nestedUlMatch = line.match(/^ {2,}[-*]\s+(.*)/)
     const h3Match = line.match(/^###\s+(.*)/)
     const h2Match = line.match(/^##\s+(.*)/)
     const blockquoteMatch = line.match(/^>\s?(.*)/)
@@ -108,6 +109,11 @@ function renderMarkdown(content: string): React.ReactNode {
       if (!ordered && listItems.length) flushList()
       ordered = true
       listItems.push(<li key={listItems.length} style={{ fontSize: '0.875rem', marginBottom: 2 }}>{renderInline(olMatch[2])}</li>)
+    } else if (nestedUlMatch) {
+      // Nested bullet — append as indented sub-item under last list item
+      if (!listItems.length) flushList()
+      const sub = <li key={`sub-${listItems.length}`} style={{ fontSize: '0.875rem', marginBottom: 2, marginLeft: '1rem', listStyleType: 'circle' }}>{renderInline(nestedUlMatch[1])}</li>
+      listItems.push(sub)
     } else if (ulMatch) {
       if (ordered && listItems.length) flushList()
       ordered = false

@@ -11,10 +11,12 @@ source: "2.data-layer/elasticsearch/01-how-search-works.md"
 1. We have 10,000 documents.
 2. A user searches for 2 keywords: "javascript" and "promises".
 3. Two ways to find matching documents:
-   1. Scan all 10,000 documents for those 2 words.
-   2. Keep a map of keywords → documents, then query the map.
-4. Option 1 cost: proportional to document count — 10M documents means 10M scans.
-5. Option 2 cost: fixed — 2 lookups regardless of document count.
+
+> **Option A:** Scan all 10,000 documents for those 2 words.
+> **Option B:** Keep a map of keywords → documents, then query the map.
+
+4. Option A cost: proportional to document count — 10M documents means 10M scans.
+5. Option B cost: fixed — 2 lookups regardless of document count.
 6. That map is called an **inverted index**.
 
 ```diagram
@@ -51,17 +53,14 @@ Search: javascript AND promises → Doc 42
 2. At 10M documents, the data must be split across many machines.
 3. Elasticsearch uses three concepts to structure that split: document, index, shard.
 
-A **document** is a single JSON object: `{ "title": "...", "body": "...", "author": "..." }`.
-
-An **ES index** is a named collection of documents.
-- Analogous to a database table.
-- You write to it by name: `POST /articles/_doc`.
-- It holds no content itself — it is a routing table: document ID → shard.
-
-A **shard** is one machine in the cluster.
-- It stores a subset of the documents.
-- It maintains its own inverted index over that subset.
-- Each document belongs to exactly one primary shard, assigned by hashing its ID.
+- A **document** is a single JSON object: `{ "title": "...", "body": "...", "author": "..." }`.
+- An **ES index** is a named collection of documents — analogous to a database table.
+  - You write to it by name: `POST /articles/_doc`.
+  - It holds no content itself — it is a routing table: document ID → shard.
+- A **shard** is one machine in the cluster.
+  - It stores a subset of the documents.
+  - It maintains its own inverted index over that subset.
+  - Each document belongs to exactly one primary shard, assigned by hashing its ID.
 
 ```diagram
 User Write → ES Index: POST /articles/_doc
