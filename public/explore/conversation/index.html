@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conversation · Elements Map</title>
+<title>Our Map</title>
 <meta name="description" content="Our shared map: Meaning, Sustain, Relate, Learn & Make.">
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141519" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Explore">
+<meta name="apple-mobile-web-app-title" content="Our Map">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/explore/conversation/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -112,7 +112,7 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
 <header class="band">
   <div>
     <a class="home" href="/explore">‹ Explore</a>
-    <h1>Elements Map II</h1>
+    <h1>Our Map</h1>
     <p>Meaning at the center. <b>Below</b>: Sustain and Relate, what you keep going and who you relate to. <b>Above</b>: Learn &amp; Make, what you take in and what you make.</p>
   </div>
   <div class="hside">
@@ -544,7 +544,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').h
 // ---------- export / import the whole map as JSON ----------
 $('exportBtn').addEventListener('click',()=>{const a=document.createElement('a'),d=new Date();
  a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
- a.download=`elements-map-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+ a.download=`our-map-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)});
 $('importBtn').addEventListener('click',()=>$('importFile').click());
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;

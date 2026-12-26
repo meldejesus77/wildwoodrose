@@ -8,9 +8,9 @@ export const metadata = { title: 'Explore' };
 const tools = [
   {
     href: '/explore/conversation/index.html',
-    title: 'Conversation',
+    title: 'Our Map',
     description:
-      'Our elements map for talking together: Ether at the center, Air and Fire above, Earth and Water below.',
+      'A shared map for thinking alone and talking together: Meaning at the center, Learn & Make above, Sustain and Relate below.',
     color: '#574a8c',
   },
 ];

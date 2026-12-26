@@ -35,7 +35,7 @@ const apps = [
   },
   {
     name: 'Explore',
-    description: 'Tools for thinking and talking together, starting with Conversation.',
+    description: 'Tools for thinking and talking together, starting with Our Map.',
     href: '/explore',
     external: false,
     status: 'active',
