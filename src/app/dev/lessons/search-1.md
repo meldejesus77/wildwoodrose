@@ -8,41 +8,60 @@ source: "2.data-layer/elasticsearch/01-how-search-works.md"
 
 ## Chunk 1 — The Core Problem: Finding Words Fast
 
-You have 10,000 technical articles. A user types **"javascript promises"**. You need results in under 100ms.
-
-There are two ways to do this:
-
-**Option A — Scan every document.** Open each article, check whether "javascript" and "promises" appear, count occurrences, rank. This works at 10,000 articles. At 10 million it takes minutes. It doesn't scale.
-
-**Option B — Keep a map.** Before any search runs, build a lookup table: for every word that appears in any document, record which documents contain it. At search time, look up "javascript" in the map, look up "promises" in the map, intersect the two lists. Two lookups regardless of how many documents exist.
-
-That map is called an **inverted index**.
+1. We have 10,000 documents.
+2. A user searches for 2 keywords: "javascript" and "promises".
+3. Two ways to find matching documents:
+   1. Scan all 10,000 documents for those 2 words.
+   2. Keep a map of keywords → documents, then query the map.
+4. Option 1 cost: proportional to document count — 10M documents means 10M scans.
+5. Option 2 cost: fixed — 2 lookups regardless of document count.
+6. That map is called an **inverted index**.
 
 ```diagram
 Inverted Index → javascript: [Doc 42, Doc 87, Doc 203]
 Inverted Index → promises: [Doc 42, Doc 118, Doc 445]
-Search Result → Doc 42: appears in both lists
+Search: javascript AND promises → Doc 42
 ```
 
-The name comes from the direction: normal storage goes *document → words it contains*. The inverted index goes *word → documents that contain it*. Flipping that relationship is what makes search fast.
+7. Normal storage direction: document → words it contains.
+8. Inverted index direction: word → documents that contain it.
+9. Reversing the direction is what makes the O(1) lookup possible.
 
-**What builds the map?** Every time a document is saved, Elasticsearch runs it through an *analyzer* — it splits the text into tokens, lowercases them, removes filler words like "the" and "a", and adds each token to the map pointing back to that document. This happens on every write, before the save is confirmed.
+**What builds the map?**
 
-**What if a word isn't in the map?** It means no indexed document contains that word. The search returns zero results for that term — there is no fallback scan. That's intentional: the whole point of the map is to never scan documents.
+10. Every time a document is saved, it passes through an *analyzer*.
+11. The analyzer splits the text into tokens, lowercases them, removes filler words ("the", "a").
+12. Each token is added to the map, pointing back to that document.
+13. This happens on every write, before the save is confirmed.
+14. The map is always current.
 
-> **Is it like a cache?** Close intuition, but inverted. A cache is *lazily* populated — on a miss, compute and store. The inverted index is *eagerly* populated — every word in every document is in the map before any search runs. There are no misses in the cache sense.
+**What if a word is missing from the map?**
 
-Now that we have a map, the question is: how does Elasticsearch store and distribute it across many machines?
+15. A missing word means no indexed document contains it.
+16. The search returns zero results — there is no fallback scan.
+17. Fallback scanning would defeat the purpose of the map.
+
+> **Is it like a cache?** A cache is lazy — populated on first miss. The inverted index is eager — every word is in the map before any search runs. There are no misses.
+
+**Next:** the map works on one machine. How does Elasticsearch distribute it across many?
 
 ## Chunk 2 — How Elasticsearch Organizes Data
 
-The inverted index works for one machine. But at 10 million articles you need to split the data across many machines. Here is how Elasticsearch structures that.
+1. One inverted index on one machine has a size limit.
+2. At 10M documents, the data must be split across many machines.
+3. Elasticsearch uses three concepts to structure that split: document, index, shard.
 
-A **document** is a single JSON object — one article, one product, one log entry: `{ "title": "...", "body": "...", "author": "..." }`.
+A **document** is a single JSON object: `{ "title": "...", "body": "...", "author": "..." }`.
 
-An **ES index** is a named collection of documents — analogous to a database table. You write a document into an ES index by name: `POST /articles/_doc`. The ES index itself holds no content; it is a routing table that maps each document ID to a shard.
+An **ES index** is a named collection of documents.
+- Analogous to a database table.
+- You write to it by name: `POST /articles/_doc`.
+- It holds no content itself — it is a routing table: document ID → shard.
 
-A **shard** is a self-contained machine that stores a subset of the documents and maintains its own inverted index over that subset. Each document belongs to exactly one primary shard, assigned by hashing its ID.
+A **shard** is one machine in the cluster.
+- It stores a subset of the documents.
+- It maintains its own inverted index over that subset.
+- Each document belongs to exactly one primary shard, assigned by hashing its ID.
 
 ```diagram
 User Write → ES Index: POST /articles/_doc

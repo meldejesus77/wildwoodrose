@@ -7,27 +7,67 @@ References the education kit principles but is specific to this format.
 
 ## The Goal of a Chunk
 
-A chunk should leave the reader with one durable mental model — not a list of facts,
+A chunk leaves the reader with one durable mental model — not a list of facts,
 but a structure they can reason from. If you can't state the mental model in one sentence,
 the chunk is covering too much.
 
 ---
 
+## 0. Sentence-Level Style (Most Important Rule)
+
+Every sentence is a single proposition. A proposition is one of:
+- A definition: "X is Y"
+- A cause-effect: "X causes Y" / "X makes Y possible"
+- A process step: "X happens, then Y happens"
+- A contrast: "X does A; Y does B"
+- A consequence: "therefore X" / "this means Y"
+
+**One proposition per sentence. No exceptions.**
+
+Sentences chain using the **known-new principle**: each sentence opens with
+something the reader already holds from the previous sentence, then adds
+exactly one new thing. The new thing becomes the known thing for the next sentence.
+
+**Format: numbered or short unnested bullets for sequential logic. No paragraphs of prose.**
+
+**Example (correct style):**
+```
+1. We have 10,000 documents.
+2. We have 2 keywords to search: "javascript" and "promises".
+3. Two ways to search:
+   1. Scan all 10,000 documents for those 2 words.
+   2. Keep a map of keywords → documents, then query the map.
+4. Option 1 cost: O(n) — gets slower as documents grow.
+5. Option 2 cost: O(1) — same speed regardless of document count.
+6. That map is called an inverted index.
+```
+
+**Example (wrong style):**
+```
+Imagine you have 10,000 technical articles. A user types "javascript promises"
+and you need to return the most relevant results in under 100ms. The naive approach
+is to scan every article, but at 10 million articles this becomes impossible...
+```
+
+What's wrong: narration ("imagine"), subordinate clauses doing multiple jobs,
+no known-new chain, no numbered propositions.
+
+**No decorative prose.** No "imagine", no "the insight that makes X fast is",
+no "it turns out that". State the fact directly.
+
+---
+
 ## 1. Open With the Problem, Not the Solution
 
-The first paragraph of every chunk establishes *why* this concept exists.
-State the concrete situation that makes the concept necessary before naming the concept.
+The first proposition of every chunk is the situation.
+The concept is named only after the reader understands why it's needed.
 
 **Pattern:**
-1. Here is a real situation (concrete numbers, real stakes)
-2. Here is the naive approach and why it breaks
-3. Here is the insight that solves it — *then* name it
-
-**Example (good):**
-> You have 10,000 technical articles. A user types "javascript promises".
-> The naive approach: scan every article. At 10M articles, that's impossible.
-> The insight: flip the relationship — instead of storing what words a document contains,
-> store which documents contain each word. That structure is called an **inverted index**.
+1. Situation (concrete numbers)
+2. Naive approach
+3. Its cost / failure mode
+4. Better approach
+5. Name the better approach
 
 **Example (bad):**
 > An inverted index maps terms to document IDs. It is the core data structure in Elasticsearch.
