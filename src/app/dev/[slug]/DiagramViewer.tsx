@@ -3,7 +3,7 @@
 const NODE_W = 130
 const NODE_H = 36
 const LAYER_GAP = 170
-const NODE_GAP = 52
+const NODE_GAP = 64
 const MARGIN = 20
 
 type Edge = { from: string; to: string; label?: string }
@@ -116,17 +116,33 @@ export default function DiagramViewer({ src }: { src: string }) {
               strokeWidth={1.5}
               markerEnd="url(#arrowhead)"
             />
-            {edge.label && (
-              <text
-                x={cx}
-                y={Math.min(y1, y2) - 5}
-                textAnchor="middle"
-                fontSize={10}
-                fill="#868e96"
-              >
-                {edge.label}
-              </text>
-            )}
+            {edge.label && (() => {
+              const lx = cx
+              const ly = (y1 + y2) / 2 - 10
+              const labelW = edge.label.length * 5.5 + 8
+              return (
+                <g>
+                  <rect
+                    x={lx - labelW / 2}
+                    y={ly - 11}
+                    width={labelW}
+                    height={14}
+                    fill="white"
+                    fillOpacity={0.85}
+                    rx={2}
+                  />
+                  <text
+                    x={lx}
+                    y={ly}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fill="#495057"
+                  >
+                    {edge.label}
+                  </text>
+                </g>
+              )
+            })()}
           </g>
         )
       })}
