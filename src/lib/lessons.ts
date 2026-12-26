@@ -13,16 +13,21 @@ export type LessonMeta = {
   source: string
 }
 
+export type ChunkQuestion = {
+  globalIndex: number
+  text: string
+}
+
 export type LessonChunk = {
   index: number
   title: string
   content: string
+  questions: ChunkQuestion[]
 }
 
 export type ParsedLesson = {
   meta: LessonMeta
   chunks: LessonChunk[]
-  questions: string[]
   raw: string
 }
 
@@ -30,8 +35,19 @@ export function getLessonSlugs(): string[] {
   if (!fs.existsSync(LESSONS_DIR)) return []
   return fs
     .readdirSync(LESSONS_DIR)
-    .filter((f) => f.endsWith('.md'))
+    .filter((f) => f.endsWith('.md') && f !== 'STYLE.md')
     .map((f) => f.replace(/\.md$/, ''))
+}
+
+function parseQuestions(body: string, startIndex: number): { questions: ChunkQuestion[]; nextIndex: number } {
+  const questions: ChunkQuestion[] = []
+  let idx = startIndex
+  const parts = body.split(/\*\*Q\d+\.\*\*/).filter((s) => s.trim())
+  for (const q of parts) {
+    const stripped = q.replace(/<details>[\s\S]*?<\/details>/gi, '').trim()
+    if (stripped) questions.push({ globalIndex: idx++, text: stripped })
+  }
+  return { questions, nextIndex: idx }
 }
 
 export function getLesson(slug: string): ParsedLesson {
@@ -48,41 +64,36 @@ export function getLesson(slug: string): ParsedLesson {
     source: data.source ?? '',
   }
 
-  // Strip everything from ## Quiz onward before parsing chunks
-  const quizStart = content.search(/^## Quiz/m)
-  const chunkContent = quizStart >= 0 ? content.slice(0, quizStart) : content
-
-  // Parse ## Chunk N — Title blocks
-  const chunkRegex = /^## Chunk \d+ —[^\n]*/m
-  const parts = chunkContent.split(/(?=^## Chunk \d+ —)/m).filter(Boolean)
+  // Split on ## Chunk N — boundaries
+  const parts = content.split(/(?=^## Chunk \d+ —)/m).filter(Boolean)
   const chunks: LessonChunk[] = []
+  let globalQuestionIndex = 0
 
   for (const part of parts) {
     const lines = part.trim().split('\n')
     const header = lines[0]
-    if (!chunkRegex.test(header)) continue
     const titleMatch = header.match(/^## Chunk (\d+) — (.+)$/)
     if (!titleMatch) continue
+
+    const body = lines.slice(1).join('\n').trim()
+
+    // Split off ### Quiz sub-section if present
+    const quizSplit = body.search(/^### Quiz/m)
+    const chunkContent = quizSplit >= 0 ? body.slice(0, quizSplit).trim() : body
+    const quizBody = quizSplit >= 0 ? body.slice(quizSplit) : ''
+
+    const { questions, nextIndex } = parseQuestions(quizBody, globalQuestionIndex)
+    globalQuestionIndex = nextIndex
+
     chunks.push({
       index: parseInt(titleMatch[1], 10),
       title: titleMatch[2].trim(),
-      content: lines.slice(1).join('\n').trim(),
+      content: chunkContent,
+      questions,
     })
   }
 
-  // Parse ## Quiz block → individual questions (strip <details> answer hints)
-  const quizMatch = content.match(/## Quiz([\s\S]*)/)
-  const questions: string[] = []
-  if (quizMatch) {
-    const quizBody = quizMatch[1]
-    const qParts = quizBody.split(/\*\*Q\d+\.\*\*/).filter((s) => s.trim())
-    for (const q of qParts) {
-      const stripped = q.replace(/<details>[\s\S]*?<\/details>/gi, '').trim()
-      questions.push(stripped)
-    }
-  }
-
-  return { meta, chunks, questions, raw }
+  return { meta, chunks, raw }
 }
 
 export function getAllLessons(): LessonMeta[] {

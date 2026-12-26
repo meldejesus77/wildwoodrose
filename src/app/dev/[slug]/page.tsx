@@ -4,7 +4,6 @@ import { auth } from '@/lib/auth'
 import prisma from '@/lib/prisma'
 import { getLesson } from '@/lib/lessons'
 import { createSession } from '../_actions/createSession'
-import ChunksViewer from './ChunksViewer'
 import LessonInteractive from './LessonInteractive'
 
 export const dynamic = 'force-dynamic'
@@ -52,10 +51,8 @@ export default async function LessonPage({ params }: Props) {
         )}
       </Stack>
 
-      <ChunksViewer chunks={lesson.chunks} />
-
       <LessonInteractive
-        questions={lesson.questions}
+        chunks={lesson.chunks}
         existingAnswers={existingAnswers.map((a) => ({
           questionIndex: a.questionIndex,
           userAnswer: a.userAnswer,

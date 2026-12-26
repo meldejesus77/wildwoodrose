@@ -1,6 +1,8 @@
 'use client'
 
-import { Stack, Text, Textarea, Paper } from '@mantine/core'
+import { useState } from 'react'
+import { Stack, Text, Textarea, Button, Paper, Alert } from '@mantine/core'
+import { submitNote } from '../_actions/submitNote'
 
 type NoteEntry = {
   text: string
@@ -9,37 +11,59 @@ type NoteEntry = {
 }
 
 type Props = {
-  draft: string
-  submitted: boolean
-  submittedResponse: string | null
-  submittedSummary: string | null
+  sessionId: string
+  lessonContext: string
   existingNotes: NoteEntry[]
-  onDraftChange: (value: string) => void
 }
 
-export default function NotesSection({ draft, submitted, submittedResponse, submittedSummary, existingNotes, onDraftChange }: Props) {
+export default function NotesSection({ sessionId, lessonContext, existingNotes }: Props) {
+  const [notes, setNotes] = useState<NoteEntry[]>(existingNotes)
+  const [draft, setDraft] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleSave() {
+    if (!draft.trim()) return
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await submitNote({
+        sessionId,
+        noteText: draft,
+        lessonContext,
+        callClaude: draft.trim().endsWith('?'),
+      })
+      setNotes((prev) => [
+        { text: draft, response, createdAt: new Date().toISOString() },
+        ...prev,
+      ])
+      setDraft('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save note — please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
     <Stack gap="lg">
       <Text fw={600} size="lg">Notes</Text>
-      <Textarea
-        placeholder="Add a note or question (submitted with the quiz above)…"
-        value={draft}
-        onChange={(e) => onDraftChange(e.currentTarget.value)}
-        disabled={submitted}
-        minRows={3}
-        autosize
-      />
-      {submitted && (submittedSummary || submittedResponse) && (
-        <Paper p="md" withBorder radius="md">
-          <Stack gap="xs">
-            {submittedSummary && <Text size="sm" c="dimmed">{submittedSummary}</Text>}
-            {submittedResponse && <Text size="sm">{submittedResponse}</Text>}
-          </Stack>
-        </Paper>
-      )}
-      {existingNotes.length > 0 && (
+      <Stack gap="sm">
+        <Textarea
+          placeholder="Add a note or ask a question (end with ? for Claude feedback)…"
+          value={draft}
+          onChange={(e) => setDraft(e.currentTarget.value)}
+          minRows={3}
+          autosize
+        />
+        <Button onClick={handleSave} loading={loading} disabled={!draft.trim()} size="sm" w="fit-content">
+          Save note
+        </Button>
+        {error && <Alert color="red" radius="sm">{error}</Alert>}
+      </Stack>
+      {notes.length > 0 && (
         <Stack gap="sm">
-          {existingNotes.map((note, i) => (
+          {notes.map((note, i) => (
             <Paper key={i} p="md" withBorder radius="md">
               <Stack gap="xs">
                 <Text size="xs" c="dimmed">{new Date(note.createdAt).toLocaleString()}</Text>

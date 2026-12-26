@@ -139,6 +139,18 @@ function renderMarkdown(content: string): React.ReactNode {
   return <>{nodes}</>
 }
 
+export function ChunkContent({ content }: { content: string }) {
+  return (
+    <>
+      {splitSegments(content).map((seg, j) =>
+        seg.type === 'diagram'
+          ? <DiagramViewer key={j} src={seg.src} />
+          : <div key={j}>{renderMarkdown(seg.content)}</div>
+      )}
+    </>
+  )
+}
+
 export default function ChunksViewer({ chunks }: Props) {
   return (
     <Accordion multiple defaultValue={chunks.map((_, i) => String(i))}>

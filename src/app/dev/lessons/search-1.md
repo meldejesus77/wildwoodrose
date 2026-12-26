@@ -45,7 +45,25 @@ Search: javascript AND promises → Doc 42
 
 > **Is it like a cache?** A cache is lazy — populated on first miss. The inverted index is eager — every word is in the map before any search runs. There are no misses.
 
-**Next:** the map works on one machine. How does Elasticsearch distribute it across many?
+### Quiz
+
+**Q1.** You have 10,000 articles. What are the two approaches to finding which ones contain "javascript promises", and what is the key cost difference?
+
+<details>
+<summary>Answer</summary>
+
+Option A: scan every document — O(n), gets slower as the corpus grows. Option B: look up each word in an inverted index — O(1) lookups regardless of corpus size. The inverted index trades write-time cost (building the map) for constant-time reads at search time.
+
+</details>
+
+**Q2.** What builds the inverted index, and when does it get updated?
+
+<details>
+<summary>Answer</summary>
+
+The analyzer builds it. Every time a document is saved, ES tokenizes the text and adds each token to the map pointing back to that document. This happens on every write before the save is confirmed — the map is always current.
+
+</details>
 
 ## Chunk 2 — How Elasticsearch Organizes Data
 
@@ -82,7 +100,27 @@ The word "index" now has three meanings. This is the right place to be explicit:
 
 When engineers say "Elasticsearch index" they almost always mean the ES index. When they say "inverted index" they mean the data structure.
 
-Now that documents are distributed across shards, how does a search query find the right ones — fast?
+### Quiz
+
+**Q3.** A document is written to an Elasticsearch index named `articles`. Walk through where it ends up physically.
+
+<details>
+<summary>Answer</summary>
+
+The ES index routes the document to a shard by hashing its ID. The shard stores the document and updates its own inverted index. The ES index records which shard owns that document ID.
+
+</details>
+
+**Q4.** The word "index" has three meanings in this lesson. Name all three.
+
+<details>
+<summary>Answer</summary>
+
+1. **Inverted index** — the word → document IDs map. The core data structure of full-text search.
+2. **ES index** — a named collection of documents; a routing layer, not a storage layer.
+3. **Lucene index** — the internal storage format inside each shard.
+
+</details>
 
 ## Chunk 3 — Query Execution and Relevance Scoring
 
@@ -103,7 +141,7 @@ Shard 3 → Coord Node (merge): top IDs + scores
 Coord Node (merge) → User: merged results
 ```
 
-The split exists because fetching full document bodies is expensive. Phase 1 uses only IDs and scores to narrow 10 million candidates down to 10. Phase 2 fetches full bodies for only those 10. Without the split, every shard would send full article text for every potential match.
+The split exists because fetching full document bodies is expensive. Phase 1 uses only IDs and scores to narrow 10 million candidates down to 10. Phase 2 fetches full bodies for only those 10.
 
 **How does each shard score its matches — BM25**
 
@@ -113,53 +151,15 @@ Each shard scores matching documents using **BM25**, the standard relevance form
 - The search term is rare across all documents — "the" scores near zero; "sharding" scores high (**inverse document frequency**)
 - The document is not unusually long — length normalization prevents a 50,000-word article from winning purely by volume
 
-BM25 is not machine learning. It is a formula that captures the intuition that rare words in short documents are strong signals. Modern Elasticsearch can layer vector search on top of BM25, but BM25 remains the text relevance baseline.
+BM25 is not machine learning. It is a formula that captures the intuition that rare words in short documents are strong signals.
 
-## Quiz
+### Quiz
 
-**Q1.** You have 10,000 articles. What are the two approaches to finding which ones contain "javascript promises", and what is the key cost difference?
-
-<details>
-<summary>Answer</summary>
-
-Option A: scan every document — O(n), gets slower as the corpus grows. Option B: look up each word in an inverted index — O(1) lookups regardless of corpus size. The inverted index trades write-time cost (building the map) for constant-time reads at search time.
-
-</details>
-
-**Q2.** What builds the inverted index, and when does it get updated?
-
-<details>
-<summary>Answer</summary>
-
-The indexing pipeline (analyzer) builds it. Every time a document is saved, ES tokenizes the text and adds each token to the map pointing back to that document. This happens on every write before the save is confirmed — the index is always current.
-
-</details>
-
-**Q3.** A document is written to an Elasticsearch index named `articles`. Walk through where it ends up physically.
-
-<details>
-<summary>Answer</summary>
-
-The ES index routes the document to a shard by hashing its ID. The shard stores the document and updates its own inverted index. The ES index records which shard owns that document ID.
-
-</details>
-
-**Q4.** Why does Elasticsearch use a two-phase query instead of returning full documents from each shard in one round?
+**Q5.** Why does Elasticsearch use a two-phase query instead of returning full documents from each shard in one round?
 
 <details>
 <summary>Answer</summary>
 
 Fetching full document bodies is expensive. Phase 1 uses only IDs and scores to narrow millions of candidates to N globally. Phase 2 fetches full bodies for only those N. Without the split, every shard would transmit full document bodies for every potential match.
-
-</details>
-
-**Q5.** The word "index" has three meanings in this lesson. Name all three.
-
-<details>
-<summary>Answer</summary>
-
-1. **Inverted index** — the word → document IDs map. The core data structure of full-text search.
-2. **ES index** — a named collection of documents; a routing layer, not a storage layer.
-3. **Lucene index** — the internal storage format inside each shard.
 
 </details>
