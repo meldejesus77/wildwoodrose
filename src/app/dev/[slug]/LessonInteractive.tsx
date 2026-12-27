@@ -46,6 +46,7 @@ export default function LessonInteractive({
   const [sessionId, setSessionId] = useState(initialSessionId)
   const [answeredCount, setAnsweredCount] = useState(initialAnsweredCount)
   const [restartKey, setRestartKey] = useState(0)
+  const [chunkNotes, setChunkNotes] = useState<NoteEntry[]>([])
   const [restarting, setRestarting] = useState(false)
 
   const totalQuestions = chunks.reduce((n, c) => n + c.questions.length, 0)
@@ -56,6 +57,7 @@ export default function LessonInteractive({
       const newId = await restartSession(sessionId, slug)
       setSessionId(newId)
       setAnsweredCount(0)
+      setChunkNotes([])
       setRestartKey((k) => k + 1)
     } finally {
       setRestarting(false)
@@ -72,6 +74,7 @@ export default function LessonInteractive({
           lessonContext={lessonContext}
           existingAnswers={restartKey === 0 ? existingAnswers : []}
           onAnswersSubmitted={(n) => setAnsweredCount((prev) => prev + n)}
+          onNoteSaved={(note) => setChunkNotes((prev) => [note, ...prev])}
         />
       ))}
 
@@ -81,6 +84,7 @@ export default function LessonInteractive({
         sessionId={sessionId}
         lessonContext={lessonContext}
         existingNotes={restartKey === 0 ? existingNotes : []}
+        chunkNotes={chunkNotes}
       />
 
       <Group justify="space-between">

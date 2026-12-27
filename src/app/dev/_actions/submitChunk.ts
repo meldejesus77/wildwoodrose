@@ -13,6 +13,7 @@ type QuizInput = {
 
 type Params = {
   sessionId: string
+  chunkIndex: number
   lessonContext: string
   answers: QuizInput[]
   noteText: string | null
@@ -22,13 +23,14 @@ type Result = {
   answers: { questionIndex: number; feedback: string }[]
   noteResponse: string | null
   noteSummary: string | null
+  savedNoteText: string | null
 }
 
 export async function submitChunk(params: Params): Promise<Result> {
   const session = await auth()
   if (!session?.user?.id) redirect('/login')
 
-  const { sessionId, lessonContext, answers, noteText } = params
+  const { sessionId, chunkIndex, lessonContext, answers, noteText } = params
 
   const lessonSession = await prisma.lessonSession.findUnique({ where: { id: sessionId } })
   if (!lessonSession || lessonSession.userId !== session.user.id) {
@@ -37,6 +39,8 @@ export async function submitChunk(params: Params): Promise<Result> {
 
   const hasAnswers = answers.length > 0
   const hasNote = !!noteText?.trim()
+  // Label the note so it can be told apart in the lesson-wide notes list
+  const savedNoteText = hasNote ? `Chunk ${chunkIndex}: ${noteText!.trim()}` : null
 
   let feedbackMap: Record<number, string> = {}
   let noteResponse: string | null = null
@@ -47,7 +51,7 @@ export async function submitChunk(params: Params): Promise<Result> {
       .map((a, i) => `Q${i + 1} (index ${a.questionIndex}): ${a.questionText}\nStudent: ${a.userAnswer}`)
       .join('\n\n')
 
-    const noteBlock = hasNote ? `NOTE FROM STUDENT:\n${noteText}` : 'NOTE FROM STUDENT: none'
+    const noteBlock = hasNote ? `NOTE FROM STUDENT (about Chunk ${chunkIndex}):\n${noteText}` : 'NOTE FROM STUDENT: none'
 
     const system = `You are a study tutor reviewing a student's completed lesson section.
 For each quiz answer: confirm what they got right, briefly clarify any gaps. 2–4 sentences per answer.
@@ -67,7 +71,7 @@ ${lessonContext}`
 }`
 
     try {
-      const raw = await askClaude(system, userMessage)
+      const raw = await askClaude(system, userMessage, 1500)
       const cleaned = raw.replace(/^```(?:json)?\n?/m, '').replace(/\n?```$/m, '').trim()
       const parsed = JSON.parse(cleaned) as {
         answers: { index: number; feedback: string }[]
@@ -98,9 +102,9 @@ ${lessonContext}`
   }
 
   // Persist note
-  if (hasNote) {
+  if (savedNoteText) {
     await prisma.lessonNote.create({
-      data: { sessionId, noteText: noteText!.trim(), claudeResponse: noteResponse },
+      data: { sessionId, noteText: savedNoteText, claudeResponse: noteResponse },
     })
   }
 
@@ -111,5 +115,6 @@ ${lessonContext}`
     })),
     noteResponse,
     noteSummary,
+    savedNoteText,
   }
 }

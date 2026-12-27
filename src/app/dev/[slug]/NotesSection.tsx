@@ -14,13 +14,16 @@ type Props = {
   sessionId: string
   lessonContext: string
   existingNotes: NoteEntry[]
+  chunkNotes: NoteEntry[]
 }
 
-export default function NotesSection({ sessionId, lessonContext, existingNotes }: Props) {
+export default function NotesSection({ sessionId, lessonContext, existingNotes, chunkNotes }: Props) {
   const [notes, setNotes] = useState<NoteEntry[]>(existingNotes)
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const allNotes = [...chunkNotes, ...notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
   async function handleSave() {
     if (!draft.trim()) return
@@ -61,9 +64,9 @@ export default function NotesSection({ sessionId, lessonContext, existingNotes }
         </Button>
         {error && <Alert color="red" radius="sm">{error}</Alert>}
       </Stack>
-      {notes.length > 0 && (
+      {allNotes.length > 0 && (
         <Stack gap="sm">
-          {notes.map((note, i) => (
+          {allNotes.map((note, i) => (
             <Paper key={i} p="md" withBorder radius="md">
               <Stack gap="xs">
                 <Text size="xs" c="dimmed">{new Date(note.createdAt).toLocaleString()}</Text>

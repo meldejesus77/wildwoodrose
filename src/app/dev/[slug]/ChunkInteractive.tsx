@@ -12,15 +12,22 @@ type ExistingAnswer = {
   claudeResponse: string | null
 }
 
+type NoteEntry = {
+  text: string
+  response: string | null
+  createdAt: string
+}
+
 type Props = {
   chunk: LessonChunk
   sessionId: string
   lessonContext: string
   existingAnswers: ExistingAnswer[]
   onAnswersSubmitted: (count: number) => void
+  onNoteSaved: (note: NoteEntry) => void
 }
 
-export default function ChunkInteractive({ chunk, sessionId, lessonContext, existingAnswers, onAnswersSubmitted }: Props) {
+export default function ChunkInteractive({ chunk, sessionId, lessonContext, existingAnswers, onAnswersSubmitted, onNoteSaved }: Props) {
   const existingByIndex: Record<number, ExistingAnswer> = {}
   for (const a of existingAnswers) existingByIndex[a.questionIndex] = a
 
@@ -31,10 +38,40 @@ export default function ChunkInteractive({ chunk, sessionId, lessonContext, exis
   const [feedback, setFeedback] = useState<Record<number, string>>({})
   const [submitted, setSubmitted] = useState(alreadyDone.length === chunk.questions.length)
   const [submitting, setSubmitting] = useState(false)
+  const [noteDraft, setNoteDraft] = useState('')
+  const [sentNotes, setSentNotes] = useState<NoteEntry[]>([])
+  const [sendingNote, setSendingNote] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const allFilled = unanswered.every((q) => (drafts[q.globalIndex] ?? '').trim().length > 0)
   const canSubmit = !submitted && unanswered.length > 0 && allFilled
+
+  function recordNote(savedText: string | null, response: string | null) {
+    if (!savedText) return
+    const note = { text: savedText, response, createdAt: new Date().toISOString() }
+    setSentNotes((prev) => [...prev, note])
+    onNoteSaved(note)
+    setNoteDraft('')
+  }
+
+  async function handleSendNote() {
+    setSendingNote(true)
+    setError(null)
+    try {
+      const result = await submitChunk({
+        sessionId,
+        chunkIndex: chunk.index,
+        lessonContext,
+        answers: [],
+        noteText: noteDraft,
+      })
+      recordNote(result.savedNoteText, result.noteResponse)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send note — please try again.')
+    } finally {
+      setSendingNote(false)
+    }
+  }
 
   async function handleSubmit() {
     setSubmitting(true)
@@ -42,18 +79,20 @@ export default function ChunkInteractive({ chunk, sessionId, lessonContext, exis
     try {
       const result = await submitChunk({
         sessionId,
+        chunkIndex: chunk.index,
         lessonContext,
         answers: unanswered.map((q) => ({
           questionIndex: q.globalIndex,
           questionText: q.text,
           userAnswer: drafts[q.globalIndex] ?? '',
         })),
-        noteText: null,
+        noteText: noteDraft.trim() ? noteDraft : null,
       })
       const newFeedback: Record<number, string> = {}
       for (const f of result.answers) newFeedback[f.questionIndex] = f.feedback
       setFeedback(newFeedback)
       setSubmitted(true)
+      recordNote(result.savedNoteText, result.noteResponse)
       onAnswersSubmitted(unanswered.length)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submission failed — please try again.')
@@ -105,19 +144,50 @@ export default function ChunkInteractive({ chunk, sessionId, lessonContext, exis
                 </Paper>
               )
             })}
-
-            {error && <Alert color="red" radius="sm">{error}</Alert>}
-
-            {!submitted && unanswered.length > 0 && (
-              <Group justify="flex-end">
-                <Button onClick={handleSubmit} loading={submitting} disabled={!canSubmit} size="sm">
-                  Submit Chunk {chunk.index}
-                </Button>
-              </Group>
-            )}
           </Stack>
         </>
       )}
+
+      {sentNotes.map((note) => (
+        <Paper key={note.createdAt} p="md" withBorder radius="md">
+          <Stack gap="xs">
+            <Text size="sm" c="dimmed" fs="italic">{note.text}</Text>
+            <Paper p="sm" bg="gray.0" radius="sm">
+              <Text size="sm" c="dimmed" mb={4}>Claude</Text>
+              <Text size="sm">{note.response ?? 'Your note was saved, but no reply was generated.'}</Text>
+            </Paper>
+          </Stack>
+        </Paper>
+      ))}
+
+      <Textarea
+        label="Notes or questions on this chunk"
+        placeholder="Optional — Claude will reply"
+        value={noteDraft}
+        onChange={(e) => setNoteDraft(e.currentTarget.value)}
+        disabled={submitting || sendingNote}
+        minRows={2}
+        autosize
+      />
+
+      {error && <Alert color="red" radius="sm">{error}</Alert>}
+
+      <Group justify="flex-end">
+        <Button
+          variant="default"
+          onClick={handleSendNote}
+          loading={sendingNote}
+          disabled={!noteDraft.trim() || submitting}
+          size="sm"
+        >
+          Send note only
+        </Button>
+        {!submitted && unanswered.length > 0 && (
+          <Button onClick={handleSubmit} loading={submitting} disabled={!canSubmit || sendingNote} size="sm">
+            Submit Chunk {chunk.index}
+          </Button>
+        )}
+      </Group>
     </Stack>
   )
 }

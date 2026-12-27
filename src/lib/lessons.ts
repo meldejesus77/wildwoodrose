@@ -42,7 +42,8 @@ export function getLessonSlugs(): string[] {
 function parseQuestions(body: string, startIndex: number): { questions: ChunkQuestion[]; nextIndex: number } {
   const questions: ChunkQuestion[] = []
   let idx = startIndex
-  const parts = body.split(/\*\*Q\d+\.\*\*/).filter((s) => s.trim())
+  // Anything before the first **Qn.** marker is the "### Quiz" heading, not a question
+  const parts = body.split(/\*\*Q\d+\.\*\*/).slice(1)
   for (const q of parts) {
     const stripped = q.replace(/<details>[\s\S]*?<\/details>/gi, '').trim()
     if (stripped) questions.push({ globalIndex: idx++, text: stripped })
