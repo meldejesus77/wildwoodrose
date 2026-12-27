@@ -28,18 +28,27 @@ Sentences chain using the **known-new principle**: each sentence opens with
 something the reader already holds from the previous sentence, then adds
 exactly one new thing. The new thing becomes the known thing for the next sentence.
 
-**Format: numbered or short unnested bullets for sequential logic. No paragraphs of prose.**
+**Format: short lists, no paragraphs of prose.**
+- **Numbered list** — only for a sequence, where order matters (setup steps, a process).
+- **Bullets** — for facts about one thing, placed directly under the thing they describe.
+- Start numbering again at 1 in each new section. Don't number facts across the whole chunk,
+  and don't refer back to a line by its number.
 
 **Example (correct style):**
 ```
 1. We have 10,000 documents.
-2. We have 2 keywords to search: "javascript" and "promises".
-3. Two ways to search:
-   1. Scan all 10,000 documents for those 2 words.
-   2. Keep a map of keywords → documents, then query the map.
-4. Option 1 cost: O(n) — gets slower as documents grow.
-5. Option 2 cost: O(1) — same speed regardless of document count.
-6. That map is called an inverted index.
+2. A user searches these documents for 2 keywords: "javascript" and "promises".
+3. There are two ways to find the matching documents:
+
+**Option A: Scan all 10,000 documents for those 2 words.**
+
+- This is inefficient: every search reads all 10,000 documents.
+
+**Option B: Keep a map of keywords → documents, then query the map.**
+
+- This is efficient: we look up only the 2 keywords.
+- Each keyword points to the list of documents that contain it.
+- This kind of map is called an inverted index.
 ```
 
 **Example (wrong style):**
@@ -81,9 +90,39 @@ The bad version names the solution first. The reader has no reason to care.
 When a concept is a *better way* of doing something, always present both paths explicitly.
 The contrast is what makes the solution memorable.
 
-**Format:**
-- Path A: the obvious approach (and its cost)
-- Path B: the smarter approach (and why it wins)
+**Format: finish one path before starting the next.**
+- Path A: the obvious approach, then its verdict and cost directly underneath
+- Path B: the smarter approach, then its verdict, why it wins, how it works, and its name
+
+State each path **once**. Don't list both paths and then return to them for their costs:
+the reader has to hold both in mind, look back, and read each one twice.
+
+**Before (redundant — each path appears twice):**
+```
+Option A: Scan all documents.
+Option B: Keep a map, then query the map.
+4. Option A cost: ...
+5. Option B cost: ...
+6. That map is called an inverted index.
+```
+
+**After (each path is complete in one place):**
+```
+Option A: Scan all documents.
+- Inefficient, because...
+Option B: Keep a map, then query the map.
+- Efficient, because...
+- How it works...
+- Its name...
+```
+
+**Lead with the verdict, then the reason.** Write "This is inefficient: every search reads
+all 10,000 documents", not "Option A cost: proportional to document count".
+Plain words come first; add O(n) notation only if the chunk needs it.
+
+**Explain, then name, then contrast.** Say how the better path works, give its name, define it
+in one sentence, then compare it with what the reader already knows
+("this is the reverse of a typical store, which lists each document with its words").
 
 The reader should feel like they would have invented Path B themselves after seeing Path A fail.
 
@@ -184,6 +223,10 @@ Question types per chunk:
 
 | Anti-pattern | Why it fails |
 |---|---|
+| Listing both options, then returning to them for costs | Every option is read twice; keep each verdict under its option |
+| Cost before verdict ("proportional to document count") | Reader must work out whether that is good or bad |
+| Vague links ("that map", "see line 5") | Reader has to look back; repeat the noun instead |
+| One numbered list running through the whole chunk | Implies a sequence where there is none |
 | Jargon before mental model | Reader has nothing to attach the term to |
 | Multiple unconnected examples | Fragments attention; use one anchor throughout |
 | Diagram before concept | Reader doesn't know what they're looking at |

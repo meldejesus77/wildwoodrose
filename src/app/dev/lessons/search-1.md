@@ -9,15 +9,24 @@ source: "2.data-layer/elasticsearch/01-how-search-works.md"
 ## Chunk 1 — The Core Problem: Finding Words Fast
 
 1. We have 10,000 documents.
-2. A user searches for 2 keywords: "javascript" and "promises".
-3. Two ways to find matching documents:
+2. A user searches these documents for 2 keywords: "javascript" and "promises".
+3. There are two ways to find the matching documents:
 
-> **Option A:** Scan all 10,000 documents for those 2 words.
-> **Option B:** Keep a map of keywords → documents, then query the map.
+**Option A: Scan all 10,000 documents for those 2 words.**
 
-4. Option A cost: proportional to document count — 10M documents means 10M scans.
-5. Option B cost: fixed — 2 lookups regardless of document count.
-6. That map is called an **inverted index**.
+- This is inefficient: every search reads all 10,000 documents.
+- The work grows with the collection: 10M documents means 10M scans.
+
+**Option B: Keep a map of keywords → documents, then query the map.**
+
+- This is efficient: we look up only the 2 keywords, no matter how many documents exist.
+- Each keyword points to the list of documents that contain it.
+- This kind of map is called an **inverted index**.
+
+**Why is it called "inverted"?**
+
+- A typical store lists each document with the words it contains.
+- An inverted index is the reverse: it lists each word with the documents that contain it.
 
 ```diagram
 Inverted Index → javascript: [Doc 42, Doc 87, Doc 203]
@@ -25,25 +34,26 @@ Inverted Index → promises: [Doc 42, Doc 118, Doc 445]
 Search: javascript AND promises → Doc 42
 ```
 
-7. Normal storage direction: document → words it contains.
-8. Inverted index direction: word → documents that contain it.
-9. Reversing the direction is what makes the O(1) lookup possible.
+Doc 42 is the match because it is the only document in both lists.
 
 **What builds the map?**
 
-10. Every time a document is saved, it passes through an *analyzer*.
-11. The analyzer splits the text into tokens, lowercases them, removes filler words ("the", "a").
-12. Each token is added to the map, pointing back to that document.
-13. This happens on every write, before the save is confirmed.
-14. The map is always current.
+1. Every time a document is saved, it passes through an *analyzer*.
+2. The analyzer splits the text into tokens, lowercases them, and removes filler words ("the", "a").
+3. Each token is added to the map, pointing back to that document.
+
+- This happens on every write, before the save is confirmed.
+- The map is always current.
 
 **What if a word is missing from the map?**
 
-15. A missing word means no indexed document contains it.
-16. The search returns zero results — there is no fallback scan.
-17. Fallback scanning would defeat the purpose of the map.
+- A missing word means no indexed document contains it.
+- The search returns zero results — there is no fallback scan.
+- Fallback scanning would defeat the purpose of the map.
 
 > **Is it like a cache?** A cache is lazy — populated on first miss. The inverted index is eager — every word is in the map before any search runs. There are no misses.
+
+One map on one machine works for 10,000 documents. The next question is: what happens when there are too many documents for one machine?
 
 ### Quiz
 
