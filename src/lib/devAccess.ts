@@ -11,7 +11,7 @@ function ownerEmails(): string[] {
     .filter(Boolean)
 }
 
-// Exact match on purpose. Accounts are case-sensitive and anyone can register, so ignoring
+// Exact match on purpose. Accounts are case-sensitive, so if sign-ups ever reopen, ignoring
 // case would let someone sign up as "Mel@..." and pass as "mel@...".
 export function isDevOwner(email: string | null | undefined): boolean {
   return !!email && ownerEmails().includes(email)

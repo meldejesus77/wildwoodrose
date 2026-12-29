@@ -101,13 +101,6 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
               >
                 Login
               </Link>
-              <Link
-                href="/register"
-                className="px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 hover:opacity-90"
-                style={{ backgroundColor: '#00e5ff', color: '#050505' }}
-              >
-                Launch App
-              </Link>
             </>
           )}
         </div>
@@ -171,18 +164,6 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
               {isLoggedIn ? 'Go to Dashboard' : 'Sign In'}
               <ArrowRight size={15} />
             </Link>
-            {!isLoggedIn && (
-              <Link
-                href="/register"
-                className="px-6 py-3 rounded-lg text-sm font-medium transition-all duration-200 hover:text-white"
-                style={{
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  color: 'rgba(240,240,240,0.6)',
-                }}
-              >
-                Create Account
-              </Link>
-            )}
           </div>
         </div>
 
