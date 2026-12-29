@@ -19,8 +19,8 @@ const nextConfig = {
     EXPLORE_EMAILS: process.env.EXPLORE_EMAILS ?? '',
     // Accounts allowed to use /dev, comma-separated. Falls back to EXPLORE_EMAILS.
     DEV_EMAILS: process.env.DEV_EMAILS ?? '',
-    // NOTE: ANTHROPIC_API_KEY is intentionally omitted here — it must NOT be baked into
-    // the client bundle. Server actions read it at Lambda runtime from Amplify env vars.
+    // Never add the Claude key here: this block copies values into the build.
+    // The server reads it from AWS Parameter Store instead (see src/lib/claude.ts).
   },
 };
 
