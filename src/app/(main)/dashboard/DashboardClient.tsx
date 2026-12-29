@@ -42,7 +42,17 @@ const apps = [
   },
 ];
 
-export default function DashboardClient({ userName }: { userName: string }) {
+// Only shown to accounts allowed to use it (see src/lib/devAccess.ts)
+const devApp = {
+  name: 'Dev Learning',
+  description: 'Short lessons with quizzes, notes and feedback from Claude.',
+  href: '/dev',
+  external: false,
+  status: 'active',
+};
+
+export default function DashboardClient({ userName, showDev }: { userName: string; showDev: boolean }) {
+  const visibleApps = showDev ? [...apps, devApp] : apps;
   return (
     <div style={{ backgroundColor: '#050505', minHeight: '100vh', color: '#F0F0F0', fontFamily: 'system-ui, sans-serif' }}>
       {/* Nav */}
@@ -92,7 +102,7 @@ export default function DashboardClient({ userName }: { userName: string }) {
             gap: 16,
           }}
         >
-          {apps.map((app) => (
+          {visibleApps.map((app) => (
             <AppCard key={app.name} {...app} />
           ))}
         </div>

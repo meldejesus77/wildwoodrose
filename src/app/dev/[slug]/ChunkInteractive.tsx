@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Stack, Text, Textarea, Button, Badge, Paper, Group, Alert, Divider } from '@mantine/core'
 import { ChunkContent } from './ChunksViewer'
 import { submitChunk } from '../_actions/submitChunk'
-import type { LessonChunk, ChunkQuestion } from '@/lib/lessons'
+import { getFeedback } from '../_actions/getFeedback'
+import type { LessonChunk } from '@/lib/lessons'
 
 type ExistingAnswer = {
   questionIndex: number
@@ -21,13 +22,12 @@ type NoteEntry = {
 type Props = {
   chunk: LessonChunk
   sessionId: string
-  lessonContext: string
   existingAnswers: ExistingAnswer[]
   onAnswersSubmitted: (count: number) => void
   onNoteSaved: (note: NoteEntry) => void
 }
 
-export default function ChunkInteractive({ chunk, sessionId, lessonContext, existingAnswers, onAnswersSubmitted, onNoteSaved }: Props) {
+export default function ChunkInteractive({ chunk, sessionId, existingAnswers, onAnswersSubmitted, onNoteSaved }: Props) {
   const existingByIndex: Record<number, ExistingAnswer> = {}
   for (const a of existingAnswers) existingByIndex[a.questionIndex] = a
 
@@ -41,6 +41,7 @@ export default function ChunkInteractive({ chunk, sessionId, lessonContext, exis
   const [noteDraft, setNoteDraft] = useState('')
   const [sentNotes, setSentNotes] = useState<NoteEntry[]>([])
   const [sendingNote, setSendingNote] = useState(false)
+  const [askingIndex, setAskingIndex] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const allFilled = unanswered.every((q) => (drafts[q.globalIndex] ?? '').trim().length > 0)
@@ -61,15 +62,29 @@ export default function ChunkInteractive({ chunk, sessionId, lessonContext, exis
       const result = await submitChunk({
         sessionId,
         chunkIndex: chunk.index,
-        lessonContext,
         answers: [],
         noteText: noteDraft,
       })
+      setError(result.error)
       recordNote(result.savedNoteText, result.noteResponse)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to send note — please try again.')
+    } catch {
+      setError('Could not reach the site — please try again.')
     } finally {
       setSendingNote(false)
+    }
+  }
+
+  async function handleGetFeedback(questionIndex: number) {
+    setAskingIndex(questionIndex)
+    setError(null)
+    try {
+      const result = await getFeedback(sessionId, questionIndex)
+      if (result.feedback) setFeedback((prev) => ({ ...prev, [questionIndex]: result.feedback! }))
+      setError(result.error)
+    } catch {
+      setError('Could not reach the site — please try again.')
+    } finally {
+      setAskingIndex(null)
     }
   }
 
@@ -80,22 +95,22 @@ export default function ChunkInteractive({ chunk, sessionId, lessonContext, exis
       const result = await submitChunk({
         sessionId,
         chunkIndex: chunk.index,
-        lessonContext,
         answers: unanswered.map((q) => ({
           questionIndex: q.globalIndex,
-          questionText: q.text,
           userAnswer: drafts[q.globalIndex] ?? '',
         })),
         noteText: noteDraft.trim() ? noteDraft : null,
       })
+      setError(result.error)
+      if (!result.saved) return
       const newFeedback: Record<number, string> = {}
-      for (const f of result.answers) newFeedback[f.questionIndex] = f.feedback
+      for (const f of result.answers) if (f.feedback) newFeedback[f.questionIndex] = f.feedback
       setFeedback(newFeedback)
       setSubmitted(true)
       recordNote(result.savedNoteText, result.noteResponse)
       onAnswersSubmitted(unanswered.length)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Submission failed — please try again.')
+    } catch {
+      setError('Could not reach the site — please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -134,6 +149,20 @@ export default function ChunkInteractive({ chunk, sessionId, lessonContext, exis
                       minRows={3}
                       autosize
                     />
+                    {locked && !displayFeedback && (
+                      <Group justify="space-between">
+                        <Text size="sm" c="dimmed">Saved without feedback.</Text>
+                        <Button
+                          variant="light"
+                          size="xs"
+                          onClick={() => handleGetFeedback(q.globalIndex)}
+                          loading={askingIndex === q.globalIndex}
+                          disabled={askingIndex !== null}
+                        >
+                          Get feedback
+                        </Button>
+                      </Group>
+                    )}
                     {displayFeedback && (
                       <Paper p="sm" bg="gray.0" radius="sm">
                         <Text size="sm" c="dimmed" mb={4}>Feedback</Text>

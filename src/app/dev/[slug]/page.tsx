@@ -1,6 +1,6 @@
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { Badge, Group, Stack, Text, Title } from '@mantine/core'
-import { auth } from '@/lib/auth'
+import { requireDevOwner } from '@/lib/devAccess'
 import prisma from '@/lib/prisma'
 import { getLesson } from '@/lib/lessons'
 import { createSession } from '../_actions/createSession'
@@ -14,8 +14,7 @@ type Props = {
 
 export default async function LessonPage({ params }: Props) {
   const { slug } = await params
-  const session = await auth()
-  if (!session?.user?.id) redirect('/login')
+  await requireDevOwner()
 
   let lesson
   try {
@@ -64,8 +63,6 @@ export default async function LessonPage({ params }: Props) {
           createdAt: n.createdAt.toISOString(),
         }))}
         sessionId={sessionId}
-        slug={slug}
-        lessonContext={lesson.raw}
         initialAnsweredCount={answeredCount}
       />
     </Stack>

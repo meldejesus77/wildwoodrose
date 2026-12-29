@@ -1,9 +1,8 @@
 export const dynamic = 'force-dynamic'
 
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Badge, Card, SimpleGrid, Text, Title, Button, Group, Stack } from '@mantine/core'
-import { auth } from '@/lib/auth'
+import { requireDevOwner } from '@/lib/devAccess'
 import prisma from '@/lib/prisma'
 import { getAllLessons } from '@/lib/lessons'
 import DbPrewarm from './DbPrewarm'
@@ -11,13 +10,12 @@ import DbPrewarm from './DbPrewarm'
 type LessonStatus = 'not-started' | 'in-progress' | 'complete'
 
 export default async function DevPage() {
-  const session = await auth()
-  if (!session?.user?.id) redirect('/login')
+  const user = await requireDevOwner()
 
   const lessons = getAllLessons()
 
   const sessions = await prisma.lessonSession.findMany({
-    where: { userId: session.user.id },
+    where: { userId: user.id },
     orderBy: { startedAt: 'desc' },
   })
 

@@ -52,6 +52,7 @@ function parseQuestions(body: string, startIndex: number): { questions: ChunkQue
 }
 
 export function getLesson(slug: string): ParsedLesson {
+  if (!getLessonSlugs().includes(slug)) throw new Error('Lesson not found')
   const filePath = path.join(LESSONS_DIR, `${slug}.md`)
   const raw = fs.readFileSync(filePath, 'utf-8')
   const { data, content } = matter(raw)

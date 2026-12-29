@@ -1,15 +1,13 @@
 'use server'
 
-import { redirect } from 'next/navigation'
-import { auth } from '@/lib/auth'
+import { requireDevOwner } from '@/lib/devAccess'
 import prisma from '@/lib/prisma'
 
 export async function completeSession(sessionId: string): Promise<void> {
-  const session = await auth()
-  if (!session?.user?.id) redirect('/login')
+  const user = await requireDevOwner()
 
   const lessonSession = await prisma.lessonSession.findUnique({ where: { id: sessionId } })
-  if (!lessonSession || lessonSession.userId !== session.user.id) {
+  if (!lessonSession || lessonSession.userId !== user.id) {
     throw new Error('Session not found or access denied.')
   }
 

@@ -72,7 +72,7 @@ describe('source code — no hardcoded secrets', () => {
   })
 
   test('claude.ts is only imported from server-side files', () => {
-    const claudeImporters = files.filter(f => {
+    const claudeImporters = files.filter(f => !f.endsWith('.test.ts')).filter(f => {
       const content = fs.readFileSync(f, 'utf-8')
       return content.includes("from '@/lib/claude'") || content.includes('from "../lib/claude"') || content.includes("from './claude'")
     })

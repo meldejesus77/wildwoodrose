@@ -27,8 +27,6 @@ type Props = {
   existingAnswers: ExistingAnswer[]
   existingNotes: NoteEntry[]
   sessionId: string
-  slug: string
-  lessonContext: string
   initialAnsweredCount: number
 }
 
@@ -37,8 +35,6 @@ export default function LessonInteractive({
   existingAnswers,
   existingNotes,
   sessionId: initialSessionId,
-  slug,
-  lessonContext,
   initialAnsweredCount,
 }: Props) {
   console.log('[LessonInteractive] render', chunks.length, 'chunks')
@@ -54,7 +50,7 @@ export default function LessonInteractive({
   async function handleRestart() {
     setRestarting(true)
     try {
-      const newId = await restartSession(sessionId, slug)
+      const newId = await restartSession(sessionId)
       setSessionId(newId)
       setAnsweredCount(0)
       setChunkNotes([])
@@ -71,7 +67,6 @@ export default function LessonInteractive({
           key={`${restartKey}-${chunk.index}`}
           chunk={chunk}
           sessionId={sessionId}
-          lessonContext={lessonContext}
           existingAnswers={restartKey === 0 ? existingAnswers : []}
           onAnswersSubmitted={(n) => setAnsweredCount((prev) => prev + n)}
           onNoteSaved={(note) => setChunkNotes((prev) => [note, ...prev])}
@@ -82,7 +77,6 @@ export default function LessonInteractive({
 
       <NotesSection
         sessionId={sessionId}
-        lessonContext={lessonContext}
         existingNotes={restartKey === 0 ? existingNotes : []}
         chunkNotes={chunkNotes}
       />

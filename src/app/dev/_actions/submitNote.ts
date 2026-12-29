@@ -1,51 +1,46 @@
 'use server'
 
-import { redirect } from 'next/navigation'
-import { auth } from '@/lib/auth'
-import { askClaude } from '@/lib/claude'
+import { askClaude, describeClaudeError } from '@/lib/claude'
+import { requireDevOwner } from '@/lib/devAccess'
+import { DAILY_LIMIT_MESSAGE, MAX_TEXT_LENGTH, TOO_LONG_MESSAGE, overDailyLimit } from '@/lib/devLimits'
+import { getLesson } from '@/lib/lessons'
 import prisma from '@/lib/prisma'
 
-type Params = {
-  sessionId: string
-  noteText: string
-  lessonContext: string
-  callClaude: boolean
-}
+type Params = { sessionId: string; noteText: string }
+type Result = { saved: boolean; response: string | null; error: string | null }
 
-export async function submitNote(params: Params): Promise<string | null> {
-  const session = await auth()
-  if (!session?.user?.id) redirect('/login')
+const notSaved = (error: string): Result => ({ saved: false, response: null, error })
 
-  const { sessionId, noteText, lessonContext, callClaude } = params
+export async function submitNote({ sessionId, noteText }: Params): Promise<Result> {
+  const user = await requireDevOwner()
 
   const lessonSession = await prisma.lessonSession.findUnique({ where: { id: sessionId } })
-  if (!lessonSession || lessonSession.userId !== session.user.id) {
-    throw new Error('Session not found or access denied.')
-  }
+  if (!lessonSession || lessonSession.userId !== user.id) return notSaved('Session not found.')
 
-  let claudeResponse: string | null = null
+  const note = noteText.trim()
+  if (!note) return notSaved('Nothing to send.')
+  if (note.length > MAX_TEXT_LENGTH) return notSaved(TOO_LONG_MESSAGE)
+  if (await overDailyLimit(user.id)) return notSaved(DAILY_LIMIT_MESSAGE)
 
-  if (callClaude) {
+  let response: string | null = null
+  let error: string | null = null
+
+  // Only questions go to Claude; other notes are just saved
+  if (note.endsWith('?')) {
     const system = `You are a study tutor helping a software engineer learn.
 Answer the student's follow-up question based on the lesson material below.
 Keep responses to 2–4 sentences. Be direct and encouraging.
 
 --- LESSON MATERIAL ---
-${lessonContext}`
-
+${getLesson(lessonSession.slug).raw}`
     try {
-      claudeResponse = await askClaude(system, noteText)
-    } catch (err: any) {
-      console.error('[submitNote] Claude error:', err?.status, err?.message, err?.error)
-      const detail = err?.status ? ` (${err.status})` : ''
-      await prisma.lessonNote.create({ data: { sessionId, noteText, claudeResponse: null } })
-      throw new Error(`Claude unavailable${detail} — your note was saved, but no response was generated.`)
+      response = await askClaude(system, note)
+    } catch (err) {
+      console.error('[submitNote] Claude failed:', (err as { status?: number })?.status ?? 'no status')
+      error = `${describeClaudeError(err)} Your note was saved.`
     }
   }
 
-  await prisma.lessonNote.create({
-    data: { sessionId, noteText, claudeResponse },
-  })
-
-  return claudeResponse
+  await prisma.lessonNote.create({ data: { sessionId, noteText: note, claudeResponse: response } })
+  return { saved: true, response, error }
 }

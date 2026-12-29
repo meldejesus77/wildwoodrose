@@ -9,7 +9,7 @@ export default auth((req) => {
   const { pathname } = req.nextUrl;
 
   // Enforce protected routes.
-  const protectedPrefixes = ['/spanish'];
+  const protectedPrefixes = ['/spanish', '/dev'];
   if (protectedPrefixes.some((p) => pathname.startsWith(p)) && !isLoggedIn) {
     const loginUrl = req.nextUrl.clone();
     loginUrl.pathname = '/login';

@@ -12,12 +12,11 @@ type NoteEntry = {
 
 type Props = {
   sessionId: string
-  lessonContext: string
   existingNotes: NoteEntry[]
   chunkNotes: NoteEntry[]
 }
 
-export default function NotesSection({ sessionId, lessonContext, existingNotes, chunkNotes }: Props) {
+export default function NotesSection({ sessionId, existingNotes, chunkNotes }: Props) {
   const [notes, setNotes] = useState<NoteEntry[]>(existingNotes)
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(false)
@@ -30,19 +29,16 @@ export default function NotesSection({ sessionId, lessonContext, existingNotes, 
     setLoading(true)
     setError(null)
     try {
-      const response = await submitNote({
-        sessionId,
-        noteText: draft,
-        lessonContext,
-        callClaude: draft.trim().endsWith('?'),
-      })
+      const result = await submitNote({ sessionId, noteText: draft })
+      setError(result.error)
+      if (!result.saved) return
       setNotes((prev) => [
-        { text: draft, response, createdAt: new Date().toISOString() },
+        { text: draft, response: result.response, createdAt: new Date().toISOString() },
         ...prev,
       ])
       setDraft('')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save note — please try again.')
+    } catch {
+      setError('Could not reach the site — please try again.')
     } finally {
       setLoading(false)
     }

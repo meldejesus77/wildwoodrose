@@ -1,15 +1,13 @@
 'use server'
 
-import { redirect } from 'next/navigation'
-import { auth } from '@/lib/auth'
+import { requireDevOwner } from '@/lib/devAccess'
 import prisma from '@/lib/prisma'
 
-export async function restartSession(sessionId: string, slug: string): Promise<string> {
-  const session = await auth()
-  if (!session?.user?.id) redirect('/login')
+export async function restartSession(sessionId: string): Promise<string> {
+  const user = await requireDevOwner()
 
   const existing = await prisma.lessonSession.findUnique({ where: { id: sessionId } })
-  if (!existing || existing.userId !== session.user.id) {
+  if (!existing || existing.userId !== user.id) {
     throw new Error('Session not found or access denied.')
   }
 
@@ -20,7 +18,7 @@ export async function restartSession(sessionId: string, slug: string): Promise<s
   })
 
   const created = await prisma.lessonSession.create({
-    data: { userId: session.user.id, slug },
+    data: { userId: user.id, slug: existing.slug },
   })
 
   return created.id

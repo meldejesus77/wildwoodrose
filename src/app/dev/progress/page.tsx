@@ -1,21 +1,19 @@
-import { redirect } from 'next/navigation'
 import { Stack, Title, Text, Table, Badge, Paper, Accordion } from '@mantine/core'
-import { auth } from '@/lib/auth'
+import { requireDevOwner } from '@/lib/devAccess'
 import prisma from '@/lib/prisma'
 import { getAllLessons } from '@/lib/lessons'
 
 export default async function ProgressPage() {
-  const session = await auth()
-  if (!session?.user?.id) redirect('/login')
+  const user = await requireDevOwner()
 
   const [completedSessions, allNotes] = await Promise.all([
     prisma.lessonSession.findMany({
-      where: { userId: session.user.id, completedAt: { not: null } },
+      where: { userId: user.id, completedAt: { not: null } },
       include: { answers: { orderBy: { questionIndex: 'asc' } } },
       orderBy: { completedAt: 'desc' },
     }),
     prisma.lessonNote.findMany({
-      where: { session: { userId: session.user.id } },
+      where: { session: { userId: user.id } },
       include: { session: { select: { slug: true } } },
       orderBy: { createdAt: 'asc' },
     }),
