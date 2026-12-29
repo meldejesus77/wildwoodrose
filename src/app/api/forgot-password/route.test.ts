@@ -3,14 +3,16 @@
  */
 import { POST } from './route';
 import prisma from '@/lib/prisma';
-import { mailConfigured, sendMail } from '@/lib/mailer';
+import { sendMail } from '@/lib/mailer';
+import { reserveResetEmail } from '@/lib/resetEmailLimit';
 import { verifyResetToken } from '@/lib/passwordReset';
 
 jest.mock('@/lib/prisma', () => ({ __esModule: true, default: { user: { findUnique: jest.fn() } } }));
-jest.mock('@/lib/mailer', () => ({ __esModule: true, mailConfigured: jest.fn(), sendMail: jest.fn() }));
+jest.mock('@/lib/mailer', () => ({ __esModule: true, sendMail: jest.fn() }));
+jest.mock('@/lib/resetEmailLimit', () => ({ __esModule: true, MAX_PER_ACCOUNT_PER_HOUR: 3, reserveResetEmail: jest.fn() }));
 
 const findUnique = prisma.user.findUnique as jest.Mock;
-const configured = mailConfigured as jest.Mock;
+const reserve = reserveResetEmail as jest.Mock;
 const send = sendMail as jest.Mock;
 const post = (body: unknown) => POST(new Request('http://evil.example/api/forgot-password', { method: 'POST', body: JSON.stringify(body) }));
 const user = { id: 'u1', name: 'Jo', email: 'jo@example.com', hashedPassword: '$2b$10$hash' };
@@ -19,7 +21,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   process.env.AUTH_SECRET = 'test-secret';
   delete process.env.APP_URL;
-  configured.mockReturnValue(true);
+  reserve.mockResolvedValue(true);
 });
 
 describe('/api/forgot-password', () => {
@@ -44,9 +46,22 @@ describe('/api/forgot-password', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('says so when email is not set up', async () => {
-    configured.mockReturnValue(false);
-    expect((await post({ email: 'jo@example.com' })).status).toBe(503);
+  it('sends nothing past the limit, and gives the same answer', async () => {
+    findUnique.mockResolvedValue(user);
+    const sent = await (await post({ email: 'jo@example.com' })).json();
+    reserve.mockResolvedValue(false);
+    const limited = await post({ email: 'jo@example.com' });
+    expect(limited.status).toBe(200);
+    expect(await limited.json()).toEqual(sent);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing when the limit cannot be checked', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    findUnique.mockResolvedValue(user);
+    reserve.mockRejectedValue(new Error('db down'));
+    expect((await post({ email: 'jo@example.com' })).status).toBe(500);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('rejects a bad email', async () => {

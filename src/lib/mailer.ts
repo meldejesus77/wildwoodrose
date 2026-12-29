@@ -1,21 +1,23 @@
-import nodemailer from 'nodemailer';
+import 'server-only';
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 
-// Sends email over SMTP. Works with Gmail (smtp.gmail.com + an app password),
-// Amazon SES SMTP, Resend SMTP and most other providers. Set in Amplify:
-//   SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 465),
-//   SMTP_USER, SMTP_PASS, MAIL_FROM (default: SMTP_USER)
-export function mailConfigured() {
-  return !!(process.env.SMTP_USER && process.env.SMTP_PASS);
-}
+// Sends email through Amazon SES. There is no email password: the server uses the role
+// attached to the main branch in Amplify, which can only send from this one address.
+// While the AWS account is in the SES sandbox, it can only send to addresses confirmed
+// in SES, and at most 200 emails a day.
+const FROM = 'no-reply@wildwoodrose.org';
+
+const ses = new SESv2Client({ region: 'us-east-1', maxAttempts: 2 });
 
 export async function sendMail(to: string, subject: string, text: string, html: string) {
-  const port = Number(process.env.SMTP_PORT || 465);
-  const transport = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port,
-    secure: port === 465,
-    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-  });
-  const from = process.env.MAIL_FROM || `Wildwoodrose <${process.env.SMTP_USER}>`;
-  await transport.sendMail({ from, to, subject, text, html });
+  await ses.send(new SendEmailCommand({
+    FromEmailAddress: `Wildwoodrose <${FROM}>`,
+    Destination: { ToAddresses: [to] },
+    Content: {
+      Simple: {
+        Subject: { Data: subject, Charset: 'UTF-8' },
+        Body: { Text: { Data: text, Charset: 'UTF-8' }, Html: { Data: html, Charset: 'UTF-8' } },
+      },
+    },
+  }));
 }

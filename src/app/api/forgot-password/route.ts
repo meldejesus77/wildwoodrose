@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { createResetToken } from '@/lib/passwordReset';
-import { mailConfigured, sendMail } from '@/lib/mailer';
+import { sendMail } from '@/lib/mailer';
+import { MAX_PER_ACCOUNT_PER_HOUR, reserveResetEmail } from '@/lib/resetEmailLimit';
 
 export const dynamic = 'force-dynamic';
 
-// The same answer whether or not the email has an account, so this can't be used
-// to find out who is registered.
-const SENT = { message: 'If that email has an account, a reset link is on its way. Check your inbox (and spam).' };
+// The same answer whether or not the email has an account, and when a limit is reached,
+// so this can't be used to find out who is registered.
+const SENT = {
+  message: `If that email has an account, a reset link is on its way. Check your inbox (and spam). You can ask for up to ${MAX_PER_ACCOUNT_PER_HOUR} links an hour.`,
+};
 
 // The link always points at the real site, never at a host taken from the request.
 const appUrl = () => (process.env.APP_URL || 'https://wildwoodrose.org').replace(/\/$/, '');
@@ -20,14 +23,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Bad request' }, { status: 400 });
   }
   if (!/^\S+@\S+$/.test(email)) return NextResponse.json({ message: 'Enter a valid email' }, { status: 400 });
-  if (!mailConfigured()) {
-    console.error('FORGOT_PASSWORD: SMTP_USER / SMTP_PASS are not set');
-    return NextResponse.json({ message: 'Password reset email is not set up yet. Ask Mel to reset it.' }, { status: 503 });
-  }
 
   try {
     const user = await prisma.user.findUnique({ where: { email } });
-    if (user?.hashedPassword) {
+    if (user?.hashedPassword && (await reserveResetEmail(user.id))) {
       const link = `${appUrl()}/reset-password?token=${encodeURIComponent(createResetToken(user))}`;
       const hi = user.name ? `Hi ${user.name},` : 'Hi,';
       await sendMail(
@@ -41,7 +40,7 @@ export async function POST(request: Request) {
     }
     return NextResponse.json(SENT);
   } catch (error) {
-    console.error('FORGOT_PASSWORD_ERROR', error);
+    console.error('FORGOT_PASSWORD_ERROR', error instanceof Error ? error.name : 'Unknown');
     return NextResponse.json({ message: 'Could not send the email. Please try again.' }, { status: 500 });
   }
 }
