@@ -104,6 +104,7 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
 .nt{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;padding:0 12px}.nt summary{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;list-style:none}.nt summary::-webkit-details-marker{display:none}
 .nt summary b,.new b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.nt small,.new small{flex:none;color:var(--mute);font-size:13px}
 .nt .body{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 4px}
+.nt .one+.one{border-top:1px solid var(--line);padding-top:10px}.nt .by{margin:0;font-size:13px;color:var(--mute)}.nt .open{color:var(--c)}
 .new{border:1px solid var(--line);border-radius:12px;padding:0 12px 4px;margin:14px 0 0}.new h3{margin:12px 0 4px}.new .it{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;font:15px/1.4 Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}
 .new .it span{display:flex;gap:10px;align-items:baseline}.new .it i{display:block;font-style:normal;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.new summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:var(--mute);font-size:14px}
 .pair{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:8px}.pair .btn{padding:10px 14px}
@@ -130,7 +131,7 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
     <nav class="crumbs" id="crumbs"></nav>
     <div class="tools"><div class="lens" id="lens"></div></div>
     <div class="fig"><svg id="map" role="img" aria-label="Topic map"></svg></div>
-    <p class="legend">A ring around a topic = it has notes or questions. A number = topics inside it. Red = something you’re making.</p>
+    <p class="legend">A ring around a topic = you’ve written something there. A number = topics inside it. Red = something you’re making.</p>
   </section>
   <aside class="cardp" id="card" aria-live="polite"></aside>
 </main>
@@ -203,7 +204,9 @@ function seed(){
 const API='/api/explore/map',CACHE='explore.elementsMap.v1';
 let S=null,ver=0,me=null,pendNotes={},pendSeen=0,pend={},pendNames=false,busy=false,timer=null,retryMs=0,blocked=false;
 try{const c=JSON.parse(localStorage.getItem(CACHE));if(c&&c.S&&c.S.nodes){S=c.S;ver=c.ver||0;(c.pend||[]).forEach(id=>pend[id]=1);pendNames=!!c.pendNames;me=c.me||null;pendNotes=c.pendNotes||{};pendSeen=c.pendSeen||0}}catch(e){}
-if(!S){S=seed();ver=0}
+const cached=!!S;if(!S)S=seed();
+// Always fetch the whole map once when the page opens, so one-time upgrades run on what is really saved.
+ver=0;
 let focus='ether',delArm=false,fm=false,fdim=false;
 const N=()=>S.nodes;
 const lensOf=id=>{const p=N()[id];return p&&p.lenses?(p.lensSel||p.lenses[0]):null};
@@ -277,7 +280,7 @@ async function pull(quiet){
   if(!j.data){const s=await req('PUT',{seed:S});if(denied(s))return true;
    if(s.ok){ver=(await s.json()).version;cache()}else if(s.status===409)again=true;else throw new Error(String(s.status));return true}
   changed=j.version!==ver;adopt(j.data,j.version);return true}
- catch(e){return false}
+ catch(e){console.error(e);return false}
  finally{busy=false;if(again)setTimeout(pull,0);else if(changed&&!quiet)status('updated')}}
 async function load(){status('loading');
  if(!(await pull(true)))return status(hasPend()?(navigator.onLine===false?'offline':'error'):'offlineView');
@@ -338,34 +341,48 @@ let drafts={},editing=null,wantOpen=null,delNote=null;
 try{drafts=JSON.parse(localStorage.getItem(DRAFTS))||{}}catch(e){}
 const dkey=(tid,nid)=>tid+'|'+(nid||'new');
 function draft(k,d){if(d&&(d.text||d.title||d.q))drafts[k]=d;else delete drafts[k];try{localStorage.setItem(DRAFTS,JSON.stringify(drafts))}catch(e){}}
-function composer(tid,nid,x){const d=drafts[dkey(tid,nid)]||x||{},id=nid||'new';
- return `<div class="compose" data-compose="${esc(id)}">${d.q?`<div class="ans"><span title="${esc(d.q)}">Answering: ${esc(d.q)}</span><button class="txt" data-act="unanswer">Clear</button></div>`:''}
- <textarea class="notes" data-nf="text" aria-label="Note" placeholder="Write a note">${esc(d.text||'')}</textarea>
- <div class="row"><input data-nf="title" aria-label="Note title" placeholder="Title (optional)" value="${esc(d.title||'')}"><button class="btn" data-savenote="${esc(id)}">Save</button></div>
- <div class="row"${nid||d.text?'':' hidden'}><button class="txt" data-dropnote="${esc(id)}">${nid?'Cancel':'Discard'}</button><span class="src">Kept on this device until you save.</span></div></div>`}
-function noteHtml(n,x,open){const pin=x.id===pinOf(n);
- return `<details class="nt" data-nid="${esc(x.id)}"${open?' open':''}><summary><b>${pin?'📌 ':''}${esc(titleOf(x))}</b><small>${esc(byline(x))}</small></summary>${editing===x.id?composer(n.id,x.id,x):
- `<p class="body">${esc(x.text)}</p><div class="row"><button class="txt" data-editnote="${esc(x.id)}">Edit</button><button class="txt" data-pin="${esc(x.id)}">${pin?'Unpin':'Pin to top'}</button><button class="txt" data-delnote="${esc(x.id)}">${delNote===x.id?'Tap again to delete':'Delete'}</button>${x.edited?`<span class="src">Edited ${esc(day(x.edited))}</span>`:''}</div>`}</details>`}
-function notesHtml(n,open){const all=notesOf(n),top=all.filter(x=>x.id===pinOf(n)),rest=all.filter(x=>x.id!==pinOf(n)),h=x=>noteHtml(n,x,open.has(x.id)||editing===x.id);
- return `${top.map(h).join('')}${composer(n.id)}${rest.map(h).join('')}`}
-function saveNote(n,id){const k=dkey(n.id,id==='new'?null:id),was=(n.notes||{})[id],d=drafts[k]||(id===OLD?{text:n.note}:was)||{},text=(d.text||'').trim();
- if(!text)return document.querySelector(`[data-compose="${id}"] textarea`).focus();
- const title=(d.title||'').trim()||(d.q||''),nid=was?id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// An entry is a heading (a question or a title), some text, or both. Entries with text are notes;
+// a heading still waiting for text is kept in n.qs. Everything under the same heading shows together.
+const hkey=h=>norm(h)||h.trim().toLowerCase();
+function entriesOf(n){const g=new Map(),out=[];
+ for(const q of n.qs||[]){const k=hkey(q);if(!g.has(k))g.set(k,{id:'h:'+k,head:q,items:[]})}
+ for(const x of notesOf(n).reverse()){const t=(x.title||'').trim();if(!t){out.push({id:x.id,items:[x]});continue}
+  const k=hkey(t);if(!g.has(k))g.set(k,{id:'h:'+k,head:t,items:[]});g.get(k).items.push(x)}
+ const at=e=>Math.max(0,...e.items.map(x=>x.at||0));
+ return out.concat([...g.values()]).sort((a,b)=>!!a.items.length-!!b.items.length||at(b)-at(a))}
+const openHeads=()=>Object.values(N()).filter(n=>n.qs&&n.qs.length).flatMap(n=>entriesOf(n).filter(e=>!e.items.length).map(e=>[n,e]));
+function composer(tid,nid,x){const d=drafts[dkey(tid,nid)]||x||{},id=nid||'new',t=d.title||d.q||'';
+ return `<div class="compose" data-compose="${esc(id)}"><input data-nf="title" aria-label="Title or question" placeholder="Title or question (optional)" value="${esc(t)}">
+ <textarea class="notes" data-nf="text" aria-label="Note" placeholder="${nid?'Write a note':'Write a note, or save just a question to answer later'}">${esc(d.text||'')}</textarea>
+ <div class="row"><button class="btn" data-savenote="${esc(id)}">Save</button>${nid?'':`<button class="txt" data-act="prompts" aria-expanded="${promptOpen}">Need a question?</button>`}<button class="txt drop" data-dropnote="${esc(id)}"${nid||d.text||t?'':' hidden'}>${nid?'Cancel':'Discard'}</button></div></div>`}
+function entryHtml(n,e,open){const pin=pinOf(n),many=e.items.length>1,last=e.items[e.items.length-1],
+ one=x=>`<div class="one">${many?`<p class="by">${esc(byline(x))}</p>`:''}${editing===x.id?composer(n.id,x.id,x):
+ `<p class="body">${esc(x.text)}</p><div class="row"><button class="txt" data-editnote="${esc(x.id)}">Edit</button><button class="txt" data-pin="${esc(x.id)}">${x.id===pin?'Unpin':'Pin to top'}</button><button class="txt" data-delnote="${esc(x.id)}">${delNote===x.id?'Tap again to delete':'Delete'}</button>${x.edited?`<span class="src">Edited ${esc(day(x.edited))}</span>`:''}</div>`}</div>`;
+ return `<details class="nt" data-nid="${esc(e.id)}"${open?' open':''}><summary><b>${e.items.some(x=>x.id===pin)?'📌 ':''}${esc(e.head||titleOf(last))}</b><small${last?'':' class="open" style="--c:var(--everything)"'}>${last?(many?`${e.items.length} notes · `:'')+esc(byline(last)):'Open'}</small></summary>${e.items.map(one).join('')}${e.head?`<div class="row"><button class="txt" data-under="${esc(e.head)}">${last?'Add another under this':'Answer it'}</button>${last?'':`<button class="txt" data-delq="${esc(e.head)}">Remove</button>`}</div>`:''}</details>`}
+let promptOpen=false;
+function notesHtml(n,open){const all=entriesOf(n),top=e=>e.items.some(x=>x.id===pinOf(n)),h=e=>entryHtml(n,e,open.has(e.id)||e.items.some(x=>open.has(x.id)||editing===x.id));
+ return `${all.filter(top).map(h).join('')}${composer(n.id)}<div class="prompt" id="prompts"${promptOpen?'':' hidden'}><div class="sets" role="group" aria-label="Kind of question">${Object.keys(PSETS).map(k=>`<button data-pset="${k}" aria-pressed="${k===pset}">${PSETS[k]}</button>`).join('')}</div><p id="prompt" aria-live="polite">${promptHtml(n)}</p><button data-act="useprompt">Use this</button> &nbsp; <button data-act="prompt">Show another</button></div>${all.filter(e=>!top(e)).map(h).join('')}`}
+function saveNote(n,id){const k=dkey(n.id,id==='new'?null:id),was=(n.notes||{})[id],d=drafts[k]||(id===OLD?{text:n.note}:was)||{},text=(d.text||'').trim(),title=(d.title||d.q||'').trim();
+ if(!text){if(id!=='new'||!title)return document.querySelector(`[data-compose="${id}"] textarea`).focus();
+  // A heading on its own: keep it, open, until someone writes under it.
+  if(!entriesOf(n).some(e=>e.id==='h:'+hkey(title))){n.qs=(n.qs||[]).concat([title]);mark(n.id)}
+  draft(k,null);wantOpen='h:'+hkey(title);draw();return card()}
+ const nid=was?id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const x=was?{...was,text}:{id:nid,text,by:me?me.id:'',who:me?me.name:'',at:Date.now()};if(title)x.title=title;else delete x.title;
  n.notes={...n.notes,[nid]:x};
  if(id===OLD){if(pinOf(n)===OLD)n.pin=nid;n.note='';mark(n.id)}
- draft(k,null);editing=null;markNote(n.id,nid);wantOpen=id==='new'?null:nid;draw();card()}
+ draft(k,null);editing=null;markNote(n.id,nid);wantOpen=id==='new'&&!title?null:nid;draw();card()}
 function deleteNote(n,id){if(delNote!==id){delNote=id;return card()}
  delNote=null;draft(dkey(n.id,id),null);
  if(id===OLD){n.note='';mark(n.id)}else{delete n.notes[id];markNote(n.id,id);if(n.pin===id){n.pin='';mark(n.id)}}
  draw();card()}
-function answer(n,q){draft(dkey(n.id),{...drafts[dkey(n.id)],q});wantTab='notes';card();const t=document.querySelector('[data-compose=new] textarea');t.scrollIntoView({block:'center'});t.focus()}
+function writeUnder(n,head){const k=dkey(n.id);draft(k,{text:(drafts[k]||{}).text||'',title:head});card();const t=document.querySelector('[data-compose=new] textarea');t.scrollIntoView({block:'center'});t.focus()}
 // ---------- what's new: additions by the other person since this one last marked them as seen ----------
 function news(){if(!me)return [];const since=(S.seen||{})[me.id]||0;
  return (S.log||[]).filter(e=>{const t=N()[e.id];return e.at>since&&e.by!==me.id&&t&&e.id!==UN&&(e.kind!=='note'||(t.notes||{})[e.note])&&(e.kind!=='question'||(t.qs||[]).includes(e.q))}).reverse()}
 function newsHtml(){const a=news();if(!a.length)return `<div class="new"><h3>What’s new</h3><p class="src" style="margin:0 0 8px">Nothing new from anyone else. What they add will show up here.</p></div>`;
  const it=e=>{const t=N()[e.id],what=e.kind==='note'?titleOf(t.notes[e.note]):e.kind==='question'?e.q:'New topic';
-  return `<button class="it" data-go="${esc(e.id)}"${e.kind==='note'?` data-open="${esc(e.note)}"`:e.kind==='question'?' data-tab="questions"':''}><span><b>${esc(nameOf(t))}</b><small>${esc(e.who)} · ${esc(day(e.at))}</small></span><i>${e.kind==='question'?'Question: ':e.kind==='note'?'Note: ':''}${esc(what)}</i></button>`};
+  return `<button class="it" data-go="${esc(e.id)}"${e.kind==='note'?` data-open="${esc(e.note)}"`:e.kind==='question'?` data-open="${esc('h:'+hkey(e.q))}"`:''}><span><b>${esc(nameOf(t))}</b><small>${esc(e.who)} · ${esc(day(e.at))}</small></span><i>${e.kind==='question'?'Question: ':e.kind==='note'?'Note: ':''}${esc(what)}</i></button>`};
  return `<div class="new"><h3>What’s new (${a.length})</h3>${a.slice(0,6).map(it).join('')}${a.length>6?`<details><summary>Show ${a.length-6} more</summary>${a.slice(6).map(it).join('')}</details>`:''}<button class="txt" data-seen="${a[0].at}">Mark all as seen</button></div>`}
 const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
 function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
@@ -409,18 +426,18 @@ function lensbar(){const n=nd(focus);
  if(fm){$('lens').innerHTML=show+(focus==='fire'?`<span class="src">Sort by</span><button class="chip${fdim?'':' on'}" data-fdim="0">By subject</button><button class="chip${fdim?' on':''}" data-fdim="1">By dimension</button>`:'');return}
  const L=n.lenses;
  $('lens').innerHTML=show+(L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]||'your own lens')}</span>`:'')}
-function card(){const n=nd(focus),fx=FIXED.includes(n.id)||n.id===UN,un=isUn(n),same=cardFor===focus,open=new Set(same?[...document.querySelectorAll('.nt[open]')].map(d=>d.dataset.nid):[pinOf(nd(focus))]),wasOpen=same&&!!$('more')&&$('more').open;if(!same){promptI=0;editing=delNote=null}
+function card(){const n=nd(focus),fx=FIXED.includes(n.id)||n.id===UN,un=isUn(n),same=cardFor===focus,open=new Set(same?[...document.querySelectorAll('.nt[open]')].map(d=>d.dataset.nid):[pinOf(nd(focus))]),wasOpen=same&&!!$('more')&&$('more').open;if(!same){promptI=0;promptOpen=false;editing=delNote=null}
  const jump=wantOpen;if(jump)open.add(jump);if(!same||wantTab||jump)tab=jump?'notes':wantTab||'notes';wantOpen=wantTab=null;
  if(n.virtual){cardFor=focus;$('card').innerHTML=`<div class="tag" style="--c:var(--fire)"><i></i>Projects · by dimension</div><h2 class="ttl" style="padding:4px 0">${esc(n.label)}</h2><h3>Projects</h3><div class="links">${n.items.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(N()[id].label)}</button>`).join('')}</div>`;return}
  let h=`<div class="tag" style="--c:var(--${un?UN:n.el})"><i></i>${esc(un?'Unsorted':n.id==='air'?HUB.air:ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · projects only':''}${n.lens?` · ${esc(n.lens)}`:''}</div>
  <input class="ttl" data-f="label" value="${esc(nameOf(n))}" aria-label="Topic name" ${fx?'readonly':''}>`;
  if(INFO[n.id])h+=`<p class="def">${esc(INFO[n.id][0])}</p>`;
- if(n.id==='ether'){h+=newsHtml();const u=unsorted();if(u.length)h+=`<div class="new"><h3>Unsorted (${u.length})</h3>${u.slice(0,5).map(x=>`<button class="it" data-go="${esc(x.id)}">${esc(x.label)}</button>`).join('')}${u.length>5?`<button class="txt" data-go="${UN}">See all</button>`:''}</div>`}
+ if(n.id==='ether'){h+=newsHtml();const u=unsorted();if(u.length)h+=`<div class="new"><h3>Unsorted (${u.length})</h3>${u.slice(0,5).map(x=>`<button class="it" data-go="${esc(x.id)}">${esc(x.label)}</button>`).join('')}${u.length>5?`<button class="txt" data-go="${UN}">See all</button>`:''}</div>`;
+  const oh=openHeads(),it=([x,e])=>`<button class="it" data-go="${esc(x.id)}" data-open="${esc(e.id)}"><span><b>${esc(e.head)}</b><small>${esc(cut(nameOf(x),24))}</small></span></button>`;
+  if(oh.length)h+=`<div class="new"><h3>Open questions (${oh.length})</h3>${oh.slice(0,4).map(it).join('')}${oh.length>4?`<details><summary>Show ${oh.length-4} more</summary>${oh.slice(4).map(it).join('')}</details>`:''}</div>`}
+ if(DEF[n.label]&&!fx)h+=`<p class="def">${esc(DEF[n.label])}</p>`;
  if(n.id===UN)h+='<p class="def">New entries wait here until you file them. There’s no rush.</p>';
- const qs=n.qs||[],top=h;h='';
- h+=`${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span style="flex:1">${esc(q)}</span><button class="txt" data-answer="${i}">Answer</button><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="prompt"><div class="sets" role="group" aria-label="Kind of prompt">${Object.keys(PSETS).map(k=>`<button data-pset="${k}" aria-pressed="${k===pset}">${PSETS[k]}</button>`).join('')}</div><p id="prompt" aria-live="polite">${promptHtml(n)}</p><button data-act="answerprompt">Answer</button> &nbsp; <button data-act="prompt">Show another</button></div>
- <div class="row" style="flex-wrap:nowrap"><input id="newq" aria-label="Add your own question" placeholder="Add your own question"><button class="btn" data-act="q">Add</button></div>`;
- const questions=h;h='';
+ const top=h;h='';
  if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Meaning and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${helpHome()}</b>${helpRes==='fire'?', as a project under its subject':''}.</p><div class="row"><button class="chip" data-go="${helpRes==='fire'?'air':helpRes}">Open ${helpHome()}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div>`}
  const lk=(n.links||[]).filter(id=>N()[id]),chips=x=>x.map(id=>`<span class="lk"><button data-go="${esc(id)}">${esc(N()[id].label)}</button><button data-unlink="${esc(id)}" aria-label="Remove link to ${esc(N()[id].label)}">×</button></span>`).join('');
  const th=lk.filter(inThemes),other=lk.filter(id=>!th.includes(id)),rows=[];
@@ -439,13 +456,13 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id)||n.id===UN,un=isUn(n),
  if(n.id==='ether'){more+=`<h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;more+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)&&!isUn(x)),d=all.filter(started).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
  if(!fx)more+=`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="del">${delArm?'Tap again to delete this and everything inside':'Delete topic'}</button></div>`;
  if(more)h+=`<details class="ins" id="more"${wasOpen||(!same&&!h)?' open':''}><summary>More</summary>${more}</details>`;
- const panes={notes:notesHtml(n,open),questions,details:h},count={notes:notesOf(n).length,questions:qs.length};
+ const panes={notes:notesHtml(n,open),details:h},count={notes:entriesOf(n).length};
  if(!panes[tab])tab='notes';
  cardFor=focus;
  $('card').innerHTML=top+`<div class="tabs" role="group" aria-label="Sections">${Object.keys(TABS).filter(k=>panes[k]).map(k=>`<button data-showtab="${k}" aria-pressed="${k===tab}">${TABS[k]}${count[k]?` (${count[k]})`:''}</button>`).join('')}</div>${Object.keys(TABS).map(k=>`<div class="pane" data-pane="${k}"${k===tab?'':' hidden'}>${panes[k]}</div>`).join('')}${un&&!fx?`<div class="home1"><b>Where does it go?</b>${mover('Where does it go?')}</div>`:''}<p class="note">Notes save when you tap Save. Everything else saves on its own. Both show up on the other phone within a few seconds.</p>`;
- if(jump){const d=document.querySelector(`.nt[data-nid="${jump}"]`);if(d)d.scrollIntoView({block:'nearest'})}}
-// The card's three tabs. A topic opens on its notes.
-const TABS={notes:'Notes',questions:'Questions',details:'Details'};
+ if(jump){const g=entriesOf(n).find(e=>e.id===jump||e.items.some(x=>x.id===jump)),d=g&&[...document.querySelectorAll('.nt')].find(x=>x.dataset.nid===g.id);if(d)d.scrollIntoView({block:'nearest'})}}
+// The card's two tabs. A topic opens on its notes.
+const TABS={notes:'Notes',details:'Details'};
 let tab='notes',wantTab=null;
 function showTab(k){tab=k;document.querySelectorAll('[data-showtab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.showtab===k));document.querySelectorAll('[data-pane]').forEach(d=>d.hidden=d.dataset.pane!==k)}
 let cardFor=null,promptI=0,facet='core';
@@ -456,7 +473,7 @@ const pathOf=x=>{if(FIXED.includes(x.id)||x.id===UN)return nameOf(x);if(isUn(x))
 const PE=['fire','water','air','earth','ether'];
 const PSETS={reflect:'Reflect',explore:'Explore',discuss:'Discuss'};
 const ASK={
- explore:[['Definition',x=>`How would you define ${x}?`],['Comparison',x=>`What would you compare ${x} to, and where does the comparison break down?`],['Cause & effect',x=>`What led to ${x}, and what follows from it?`],['Circumstance',x=>`When you think of ${x}, what is possible and what isn’t?`],['Testimony',x=>`Who has spoken well about ${x}, and do you believe them?`]],
+ explore:[['Summary',x=>`What is ${x} about?`],['Definition',x=>`How would you define ${x}?`],['Comparison',x=>`What would you compare ${x} to, and where does the comparison break down?`],['Cause & effect',x=>`What led to ${x}, and what follows from it?`],['Circumstance',x=>`When you think of ${x}, what is possible and what isn’t?`],['Testimony',x=>`Who has spoken well about ${x}, and do you believe them?`]],
  discuss:[['Fact',x=>`What do we actually know about ${x}, and what are we assuming?`],['Definition',x=>`Do we mean the same thing by “${x.replace(/[“”]/g,'')}”?`],['Quality',x=>`What is good about ${x}, what is bad, and how much does it matter?`],['Action',x=>`What, if anything, should we do about ${x}?`]]};
 const SAYAS={ether:'what matters most',earth:'keeping life running',water:'relating to others',air:'learning and making',fire:'making things'};
 let pset='reflect';try{const v=localStorage.getItem('explore.prompts');if(PSETS[v])pset=v}catch(e){}
@@ -468,7 +485,203 @@ const promptQ=n=>prompt_(n).q;
 function promptHtml(n){const p=prompt_(n);return (p.name?`<b style="--c:var(--${p.c})">${esc(p.name)}</b> · `:'')+esc(p.q)}
 // ---------- search: names, other names, and near misses in spelling ----------
 // Other names every map starts with, by topic name. People can add their own (n.aka).
-const ALIAS={Film:['movie','cinema','picture'],TV:['tv show','television','series','show'],Fiction:['novel','book','story'],Literature:['book','reading'],Poetry:['poem'],Essays:['essay','article'],Music:['song','album','band','concert'],Theater:['play','musical'],Painting:['painter'],Photography:['photo','picture'],Games:['board game','video game'],Religion:['church'],Travel:['trip','vacation'],Computing:['computer','software','AI','tech'],Nutrition:['food','diet'],'Home life':['cooking','recipe','food'],'Mental health':['therapy'],Money:['finance','budget','bills'],Health:['doctor','exercise'],Home:['house','chores'],Work:['job','career'],Partner:['marriage','spouse'],Family:['kids','parents'],History:['past'],News:['current events'],'Themes & big questions':['ideas']};
+const ALIAS=Object.assign(Object.create(null),Object.fromEntries(`Purpose: calling, vocation, mission, goals
+Values: principles, morals, priorities
+Faith & the sacred: belief, prayer, spirituality, holy
+Themes & big questions: ideas, topics, issues
+Identity, self & growth: personality, maturity
+Coming of age: innocence vs. experience: growing up, adolescence, childhood, bildungsroman
+Identity & self-discovery: who am I
+Memory, nostalgia & time: remembering, past
+Ambition, pride & downfall: hubris, success, failure
+Relationships & family: marriage, parents
+Love, desire & heartbreak: romance, breakup
+Family & generational cycles: inheritance, ancestors
+Friendship, loyalty & trust: friends
+Betrayal, revenge & forgiveness: vengeance, mercy
+Loneliness & belonging: isolation, community, solitude
+Society, power & justice: politics, social issues
+Power & corruption: abuse of power
+Freedom vs. oppression: liberty, slavery, tyranny
+Class & inequality: wealth, poverty, rich and poor
+Race, gender & heritage: racism, feminism, ethnicity, culture
+Justice & moral choice: ethics, right and wrong
+Existential questions: existentialism, meaning of life
+Life, death & mortality: dying, grief, afterlife
+Fate vs. free will: destiny, determinism, choice
+Good vs. evil: morality, sin
+Hope, despair & survival: resilience, suffering
+War & its aftermath: trauma, conflict
+Nature vs. nurture: genes, upbringing
+Intelligence: human, animal, machine: AI, artificial intelligence, consciousness
+Science, technology & progress: innovation, future
+Tradition vs. change: modernity, customs
+Art & the power of language: storytelling, words
+Home: house, chores, repairs, garden, cleaning
+Work: job, career, office, business
+Family: kids, children, parents, relatives, siblings
+Money: finance, budget, bills, savings, debt, taxes
+Health: doctor, exercise, sleep, fitness, wellness
+Self: me, myself, self-care
+Partner: marriage, spouse, husband, wife
+Friends: friendship, buddies
+Coworkers: colleagues, boss, team
+Acquaintances: neighbors, contacts
+Strangers: people I met
+Foreigners: other cultures, immigrants
+God: prayer, divine, Jesus, holy spirit
+Arts & Letters: art, arts, humanities, culture
+Visual art: fine art, drawing, art
+Painting: painter, watercolor, oil painting, canvas
+Impressionism: impressionist
+Renaissance: Leonardo, Michelangelo
+Cubism: Picasso, Braque
+Surrealism: Dalí, Magritte
+Abstract Expressionism: Pollock, Rothko
+Landscape: scenery
+Portrait: self-portrait, face
+Still life: fruit, flowers
+Sculpture: statue, ceramics, pottery
+Photography: photo, picture, camera
+Our photography: photo, picture, camera
+Architecture: building, design
+Print: printmaking, etching, poster, engraving
+Screen: video, moving image, streaming, YouTube
+Film: movie, cinema, motion picture, flick
+TV: tv show, television, series, show, sitcom, miniseries, episode
+French New Wave: Godard, Truffaut, nouvelle vague
+Italian Neorealism: De Sica, Rossellini
+German Expressionism: Caligari, Murnau
+New Hollywood: Scorsese, Coppola
+Western: cowboy
+Film noir: crime, detective
+Science fiction: sci-fi, scifi, SF
+Documentary: nonfiction film, docuseries
+Animation: cartoon, anime
+Hollywood golden age: classic movies
+Performing art: live performance, stage, show
+Live music: concert, gig, festival
+Theater: play, musical, stage, theatre, Broadway, opera
+Dance: ballet, dancing
+Music: song, album, band, record, playlist
+Folk: folk music, acoustic
+Recreation: fun, hobby, leisure, play
+Games: board game, video game, puzzle, cards
+Sports: athletics, game
+Team sports: soccer, football, basketball, baseball
+Solo sports: running, tennis, swimming, golf
+Outdoors: hiking, camping, nature, fishing
+Literature: book, reading, writing
+Fiction: novel, book, short story
+Historical: historical fiction
+Mystery: crime, thriller, whodunit
+Romance: love story
+Poetry: poem, verse, epic
+Drama: play, script
+Essays: essay, article, nonfiction
+Language: linguistics, words, grammar
+Romance languages: Spanish, French, Italian, Portuguese
+Germanic: English, German, Dutch
+Slavic: Russian, Polish, Czech
+Chinese: Mandarin, Cantonese
+Semitic: Hebrew, Arabic, Aramaic
+Rest: sleep, sabbath, silence
+Worship & ritual: church, mass, liturgy, ceremony
+Meditation: mindfulness, contemplation, breathing
+Gardens & land art: garden, landscaping
+Society: social issues, community
+Economics: economy, markets, inflation, trade
+Politics: government, elections, policy
+Sociology: social behavior
+Psychology: mind, behavior, therapy
+Anthropology: cultures, customs
+Law: legal, court, justice
+Criminal: crime, prison
+Everyday law: contract, lease, will
+Education: school, teaching, learning
+Schools: school, college, university
+Self-education: self-taught, courses, studying
+Learning: study, memory
+Military: army, navy, war
+Wars: war, battle
+Arms: weapons
+Nature: natural world, science
+Mathematics: math, maths, numbers
+Arithmetic & algebra: equations
+Geometry: shapes
+Statistics: data, probability
+Logic: reasoning
+Physics: relativity, quantum, energy
+Chemistry: chemicals, elements
+Astronomy: space, stars, planets, universe
+Earth sciences: geology, weather, climate
+Life sciences: biology
+Botany: plants, trees, flowers
+Zoology: animals, birds
+Ecology: environment, conservation, climate change
+Genetics: DNA, genes, evolution
+Microbiology: bacteria, virus
+Practical Life: how-to, skills
+Medicine & health: medical, doctor
+The body: anatomy, exercise
+Illness: disease, sickness
+Nutrition: food, diet, eating
+Mental health: therapy, anxiety, depression
+Engineering: machines, building
+Computing: computer, software, AI, tech, programming, coding, internet
+Agriculture: farming
+Home life: cooking, recipe, food, DIY, crafts, parenting
+Our cooking: recipe, food, baking
+Mind & Spirit: spirituality
+Philosophy: philosopher, thinking
+Ethics: morality, right and wrong
+Metaphysics: reality, being, existence
+Epistemology: knowledge, truth
+Aesthetics: beauty, taste
+Political philosophy: justice, state
+Parapsychology & occult: paranormal, magic, supernatural, esoteric
+Hermeticism: Hermes Trismegistus
+Alchemy: philosopher's stone
+Astrology: zodiac, horoscope, houses
+Theosophy (Blavatsky): theosophist
+Hermetic Qabalah: Kabbalah, Cabala
+Witchcraft: witch, magic
+Folk magic: spells
+Divination: fortune telling
+Dream interpretation: dreams
+Shamanism: shaman
+Psychical research: psychic
+ESP: psychic, extrasensory perception
+Mediumship: medium, seance
+Near-death experiences: NDE, afterlife
+Reincarnation studies (Ian Stevenson): past lives
+Ufology: UFO, UAP, aliens
+Parapolitics: conspiracy
+Freemasonry: masons
+Religion: church, faith, spirituality
+Mythology: myth, legend, gods
+Theology: study of God
+World religions: Buddhism, Islam, Judaism, Hinduism, Christianity
+Scripture: Bible, Quran, Torah
+Mysticism: mystic, contemplation
+Past & Place: time and place
+History: past, historical
+Ancient world: antiquity, Rome, Greece, Egypt
+Medieval: middle ages
+United States: America, USA
+Middle East: Near East
+Geography: countries, world
+Travel: trip, vacation, holiday
+Maps: atlas, cartography
+Places: city, country
+Environment: climate, sustainability
+Reference: facts, look up
+Encyclopedias: Wikipedia, dictionary
+Museums: gallery, exhibit
+Libraries & archives: library
+News: current events, headlines, journalism`.split('\n').map(l=>{const i=l.lastIndexOf(': ');return [l.slice(0,i),l.slice(i+2).split(', ')]})));
+// A line on the card where two neighbors are easy to mix up.
+const DEF={__proto__:null,'Performing art':'Performed live, in front of you: theater, dance, live music. If it was recorded, look in Screen or Music.',Screen:'Recorded moving pictures. The same story on a stage would be theater, in Performing art.',Film:'One work, made to be seen whole. If it unfolds over episodes, it’s TV.',TV:'A story or show that unfolds over episodes. If it’s one complete work, it’s Film, wherever you watched it.',Music:'Songs, albums and the people who make them. A concert you went to is Live music, in Performing art.','Live music':'Music you were in the room for. The songs and artists themselves live in Music.',Theater:'Live on a stage. The script, read as a book, is Drama in Literature.'};
 // Names match when they differ only by capitals, spaces, punctuation or a final s.
 const norm=v=>v.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').replace(/s$/,'');
 function near(a,b,max){if(Math.abs(a.length-b.length)>max)return false;let p=[...Array(b.length+1).keys()];
@@ -478,7 +691,7 @@ function rank(name,k){const a=norm(name);if(!a)return 9;if(a===k)return 0;if(a.s
  const max=k.length>7?2:k.length>3?1:0;return max&&[a,...w].some(x=>x.length>3&&near(x,k,max))?4:9}
 function search(v,ok,max){const k=norm(v);if(!k)return [];
  return Object.values(N()).filter(x=>!x.ref&&ok(x)).map(x=>[x,Math.min(rank(nameOf(x),k),rank(x.label,k),...[...(x.aka||[]),...(ALIAS[x.label]||[])].map(a=>rank(a,k)+.5))]).filter(([,s])=>s<9).sort((a,b)=>a[1]-b[1]||a[0].label.length-b[0].label.length).slice(0,max)}
-const under=x=>x.lens?` (shows when sorted by ${x.lens})`:'';
+const under=x=>x.lens?` (shows when sorted ${x.lens.replace(/^(By )?/,'by ')})`:'';
 // ---------- "What's on your mind?": find a topic, or add one without choosing a place ----------
 function results(msg){const v=$('q').value.trim(),box=$('res'),n=nd(focus);if(!v){box.hidden=true;return}
  const m=search(v,x=>x.id!==UN,5),q=esc(cut(v,60)),opt=(k,t)=>`<button class="new1" data-new="${k}">${t}</button>`;
@@ -520,9 +733,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(!n||n.virtual){if(t.dataset.go!==undefined)return go(t.dataset.go,t.dataset.keep?true:undefined);return}
  if(t.dataset.pset){pset=t.dataset.pset;promptI=0;try{localStorage.setItem('explore.prompts',pset)}catch(e){}document.querySelectorAll('[data-pset]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pset===pset));$('prompt').innerHTML=promptHtml(n);return}
  if(t.dataset.act==='prompt'){promptI++;$('prompt').innerHTML=promptHtml(n);return}
- if(t.dataset.act==='answerprompt')return answer(n,promptQ(n));
- if(t.dataset.answer!==undefined)return answer(n,n.qs[+t.dataset.answer]);
- if(t.dataset.act==='unanswer'){const k=dkey(n.id);draft(k,{...drafts[k],q:''});return card()}
+ if(t.dataset.act==='prompts'){promptOpen=!promptOpen;$('prompts').hidden=!promptOpen;t.setAttribute('aria-expanded',promptOpen);return}
+ if(t.dataset.act==='useprompt'){promptOpen=false;return writeUnder(n,promptQ(n))}
+ if(t.dataset.under!==undefined)return writeUnder(n,t.dataset.under);
  if(t.dataset.savenote)return saveNote(n,t.dataset.savenote);
  if(t.dataset.dropnote){const id=t.dataset.dropnote;draft(dkey(n.id,id==='new'?null:id),null);if(id!=='new')editing=null;return card()}
  if(t.dataset.editnote){editing=t.dataset.editnote;card();return document.querySelector(`[data-compose="${editing}"] textarea`).focus()}
@@ -536,8 +749,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.act==='facet'){const v=$('facv').value.trim();if(v)n.f[facet]=v;else delete n.f[facet];mark(n.id);const nx=FACETS.find(([k])=>!n.f[k]);if(v&&nx)facet=nx[0];return card()}
  if(t.dataset.facet!==undefined){showFacet(t.dataset.facet);return $('facv').focus()}
  if(t.dataset.delfacet!==undefined){delete n.f[t.dataset.delfacet];mark(n.id);return card()}
- if(t.dataset.act==='q'){const v=$('newq').value.trim();if(!v)return $('newq').focus();n.qs=(n.qs||[]).concat([v]);mark(n.id);draw();card();const q=$('newq');if(q)q.focus();return}
- if(t.dataset.delq!==undefined){n.qs=(n.qs||[]).filter((_,i)=>i!==+t.dataset.delq);mark(n.id);draw();return card()}
+ if(t.dataset.delq!==undefined){n.qs=(n.qs||[]).filter(q=>hkey(q)!==hkey(t.dataset.delq));mark(n.id);draw();return card()}
  if(t.dataset.act==='level'){const v=$('lvname').value.trim(),ids=[...document.querySelectorAll('.lvk:checked')].map(c=>c.value);if(!v)return $('lvname').focus();if(!ids.length)return;
   const gid='u'+Date.now().toString(36);N()[gid]={id:gid,parent:n.id,label:v,el:n.el==='ether'&&n.id!=='ether'?'ether':n.el,note:'',f:{},links:[],by:'',talked:false};const l=lensOf(n.id);if(l)N()[gid].lens=l;
   ids.forEach(id=>{const c=N()[id];if(c){c.parent=gid;delete c.lens}});mark(gid,...ids);return render()}
@@ -548,8 +760,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;if(gone.some(id=>N()[id].themes)){N().ether.setup=true;mark('ether')}gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
 document.addEventListener('input',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.nf){const c=t.closest('[data-compose]'),id=c.dataset.compose,k=dkey(n.id,id==='new'?null:id),x=id===OLD?{text:n.note}:(n.notes||{})[id];
-  const d={text:c.querySelector('textarea').value,title:c.querySelector('input').value},q=(drafts[k]||{}).q;if(q)d.q=q;if(!x||d.text!==x.text||d.title!==(x.title||''))draft(k,d);else draft(k,null);
-  if(id==='new')c.lastElementChild.hidden=!d.text}
+  const d={text:c.querySelector('textarea').value,title:c.querySelector('input').value};if(!x||d.text!==x.text||d.title!==(x.title||''))draft(k,d);else draft(k,null);
+  if(id==='new')c.querySelector('.drop').hidden=!(d.text||d.title)}
  else if(t.dataset.f){n[t.dataset.f]=t.value;mark(n.id)}
  else if(t.id==='conname')suggest(n,'conname','consug',canLink,'link');
  else if(t.id==='mvname')suggest(n,'mvname','mvsug',canHold,'mv')});
@@ -560,7 +772,7 @@ document.addEventListener('change',e=>{const t=e.target,n=nd(focus);if(!n||n.vir
 document.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Escape'&&e.target.closest('.search'))return void($('res').hidden=true);
  // Enter picks the first suggestion when moving or linking.
  const S1={mvname:'mvsug',conname:'consug'}[e.target.id];if(S1&&e.key==='Enter'){e.preventDefault();const b=$(S1).querySelector('button');if(b&&!$(S1).hidden)b.click();return}
- const K={q:'capture',facv:'facet',newq:'q'}[e.target.id];if(K&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${K}]`).click()}});
+ const K={q:'capture',facv:'facet'}[e.target.id];if(K&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${K}]`).click()}});
 $('q').addEventListener('input',()=>results());$('q').addEventListener('focus',()=>results());
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').hidden=true;else if(e.target.closest('[data-go]'))$('q').value=''},true);
 
@@ -594,9 +806,18 @@ function upgradeV3(){
    const rn={Photography:'Our photography',Cooking:'Our cooking'}[n.label];if(rn)n.label=rn}
   n.proj=true;n.el='fire';ch.push(n.id)});
  old.forEach(n=>{if(hadKids.has(n.id)&&!kidsAll(n.id).length&&!notesOf(n).length&&!n.links.length){delete N()[n.id];ch.push(n.id)}});
- // TV beside Film, once. The mark on Film keeps it from coming back if someone deletes it.
- const film=A().find(n=>n.el==='air'&&n.label==='Film'&&!n.ref&&!n.proj);
- if(film&&!film.tv){film.tv=1;ch.push(film.id);if(!A().some(n=>/^(tv|television)\b/i.test(n.label)))T('tv',film.parent,'TV',film.lens?{lens:film.lens}:{})}
+ // Performing art means live, once: Film and TV move to Screen, Music moves up beside it, and Live
+ // music stays. Topics keep their ids, notes and links. Anything someone already moved is left alone.
+ const perf=A().find(n=>n.el==='air'&&n.label==='Performing art');
+ if(perf&&!perf.split){perf.split=1;ch.push(perf.id);const at=perf.lens?{lens:perf.lens}:{},inPerf=l=>kidsAll(perf.id).find(n=>n.label===l&&!n.ref&&!n.proj),scr=['Film','TV'].map(inPerf).filter(Boolean),mus=inPerf('Music');
+  if(scr.length||A().some(n=>n.parent==='screen')){T('screen',perf.parent,'Screen',at);scr.forEach(n=>{n.parent='screen';delete n.lens;ch.push(n.id)})}
+  if(mus){mus.parent=perf.parent;delete mus.lens;Object.assign(mus,at);ch.push(mus.id);T('live-music',perf.id,'Live music');link('live-music',mus.id)}}
+ // A topic whose place is gone (say, deleted on the other phone meanwhile) goes to Unsorted, so nothing is lost.
+ const film=A().find(n=>n.el==='air'&&n.label==='Film'&&!n.ref&&!n.proj),forTV=n=>!!film&&n.parent==='tv';
+ A().filter(n=>n.id!=='ether'&&!N()[n.parent]&&!forTV(n)).forEach(n=>{T(UN,'ether','Unsorted');n.parent=UN;delete n.lens;desc(n.id).forEach(id=>{N()[id].el=N()[id].proj?'fire':'ether';ch.push(id)})});
+ // TV beside Film, once. The mark on Film keeps it from coming back if someone deletes it. (Mark 1
+ // was sometimes saved without TV itself, so only 2 counts.)
+ if(film&&(film.tv!==2||A().some(forTV))){if(film.tv!==2){film.tv=2;ch.push(film.id)}if(!N().tv&&(A().some(forTV)||!A().some(n=>/^(tv|television)\b/i.test(n.label))))T('tv',film.parent,'TV',film.lens?{lens:film.lens}:{})}
  // Themes and examples are added once. Themes being there (or ether.setup, set when they are
  // deleted) means that already happened, so anything deleted since stays deleted.
  if(N().ether.setup||A().some(n=>n.themes)){if(ch.length)mark(...new Set(ch));return}
@@ -621,9 +842,9 @@ function upgradeV3(){
  const mus=A().find(n=>n.el==='air'&&n.label==='Music'&&!n.ref);
  if(mus&&!N()['ex-folk']){T('ex-folk',mus.id,'Folk');T('ex-dylan','ex-folk','Bob Dylan');T('ex-chron','ex-dylan','Chronicles: Volume One (memoir)');T('ex-dylan-song','ex-dylan','Learning a Dylan song',{el:'fire',proj:true})}
  if(ch.length)mark(...new Set(ch))}
-// Upgrade this device's copy for display only. It may be the starter map or out of date, so
-// nothing it touches is queued to save; adopt() upgrades the server's copy when that needs it.
-{const p={...pend};upgradeV3();pend=p;cache()}
+// The starter map is upgraded for display only: nothing it touches is queued to save. A saved copy is
+// left as it is, because adopt() upgrades the server's map and a half-upgraded copy could hide that.
+if(!cached){const p={...pend};upgradeV3();pend=p;cache()}
 render();
 load();
 }
