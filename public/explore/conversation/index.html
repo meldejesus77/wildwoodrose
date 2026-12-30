@@ -112,6 +112,8 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
 .hint{font-size:13px;color:var(--mute);margin:6px 0 0}.hint button{border:0;background:none;color:var(--ink);font:700 13px Figtree,sans-serif;text-decoration:underline;cursor:pointer;padding:8px 2px}
 .sug{border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}.sug button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 12px;font:14px Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}.sug button:last-child{border-bottom:0}.sug button:hover{background:var(--bg)}
 .conn{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px;align-items:baseline;margin:0 0 10px}.conn>span{font-size:13px;color:var(--mute)}.conn .links{margin:0}
+.gen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.gen .lk button{min-height:36px;padding:6px 10px}
+.sug small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}.sug.tall{max-height:420px;overflow:auto}
 </style>
 </head>
 <body>
@@ -153,7 +155,7 @@ const INFO={
 INFO.air[1]=INFO.air[1].flatMap((q,i)=>[q,INFO.fire[1][i]]);
 const WHEEL={fire:x=>`What could you make from, or around, ${x}?`,water:x=>`How do you feel about ${x}, and who shares it with you?`,air:x=>`What have you read, seen or heard that feeds ${x}?`,earth:x=>`What does ${x} need from your practical life: time, space, money?`,ether:x=>`Why does ${x} matter to you at all?`};
 const FACETS=[['core','What it is','a painting, a habit, a person'],['mat','Made of','oil, words, film'],['theme','Theme','loneliness, change'],['place','Where','France, our kitchen'],['time','When','1870s, this year']];
-const LENSSRC={Movements:'from genre lists','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'from bookstore and film genres',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
+const LENSSRC={All:'',Movements:'from genre lists','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'from bookstore and film genres',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
 const HELP=[['Do we relate to it as a “you”?','water'],['Are we making it?','fire'],['Are we maintaining or managing it?','earth'],['Are we studying or taking it in?','air'],['Is it about meaning, or why?','ether']];
 const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> Twins, like Family in Sustain and in Relate, only when you both agree.','<b>Lenses are questions, not places.</b> Asking how you feel about Work doesn’t move it to Relate.','<b>Relate’s list is closed:</b> Self to God, plus anything you both add. Everything else gets Relate only as a question.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A project lives under its subject.</b> Start it from the subject’s card: your Dylan song goes under Music › Folk › Bob Dylan, and shows there in red.','<b>Make a new category only when three topics need it.</b>'];
 
@@ -209,12 +211,16 @@ const cached=!!S;if(!S)S=seed();
 ver=0;
 let focus='ether',delArm=false,fm=false,fdim=false;
 const N=()=>S.nodes;
-const lensOf=id=>{const p=N()[id];return p&&p.lenses?(p.lensSel||p.lenses[0]):null};
+// Film, TV and Fiction hold works, so they can always be sorted by All or Genre as well as by their own lists.
+const lensList=n=>isPlace(n)?['All','Genre',...(n.lenses||[]).filter(l=>l!=='Genre')]:n.lenses;
+const lensOf=id=>{const p=N()[id];if(!p)return null;if(isPlace(p))return p.lensSet&&lensList(p).includes(p.lensSel)?p.lensSel:'All';return p.lenses?(p.lensSel||p.lenses[0]):null};
 const kidsAll=id=>Object.values(N()).filter(n=>n.parent===id);
 function ring(id){
  if(fm){if(V[id])return V[id].items.map(x=>N()[x]).filter(Boolean);
   if(id==='fire'){if(fdim)return Object.values(V);return kidsAll('air').filter(n=>PS.has(n.id)).concat(['earth','water'].filter(e=>PS.has(e)).map(e=>N()[e]),kidsAll('ether').filter(n=>!FIXED.includes(n.id)&&PS.has(n.id)),kidsAll('fire').filter(n=>n.proj))}
   return kidsAll(id).filter(n=>!n.ref&&PS.has(n.id))}
+ if(id[0]==='@')return (nd(id)||{items:[]}).items.map(x=>N()[x]).filter(Boolean);
+ if(isPlace(N()[id]))return placeRing(id,lensOf(id));
  let k=kidsAll(id).filter(n=>!n.lens||n.lens===lensOf(id));
  if(id==='ether')return ['air','water','earth'].map(x=>N()[x]);
  if(id==='air')k=k.concat(kidsAll('fire').filter(n=>n.proj));
@@ -268,7 +274,6 @@ function adopt(data,v){const nodes=data.nodes;for(const id of Object.keys(pend))
  for(const [t,i] of noteIds())if(nodes[t]){const x=N()[t]&&(N()[t].notes||{})[i],all=nodes[t].notes={...nodes[t].notes};if(x)all[i]=x;else delete all[i]}
  if(pendSeen&&me)data.seen={...data.seen,[me.id]:pendSeen};
  if(pendNames)data.names=S.names;S=data;ver=v;cache();upgradeV3();
- if(!N()[focus])focus='ether';
  const a=document.activeElement,typing=a&&$('card').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
  fireIndex();if(!nd(focus)){focus='ether';fm=false}crumbs();lensbar();draw();if(!typing)card()}
 // Asks the server for anything newer than our version. Returns false if it couldn't reach it.
@@ -289,8 +294,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',()=>{retryMs=0;if(hasPend())flush();else pull()});
 setInterval(()=>{if(document.visibilityState==='visible'&&!hasPend())pull()},15000);
 // keep: true when moving within the current view (map taps, the trail), 'fire' to open a subject in Fire.
-function go(id,keep){if(N()[id]&&N()[id].ref&&N()[N()[id].ref])id=N()[id].ref;fireIndex();if(!nd(id))id='ether';const n=nd(id);
- fm=id!=='ether'&&id!=='air'&&!!(n.virtual||id==='fire'||(keep===true&&fm&&PS.has(id))||(keep==='fire'&&PS.has(id)));
+let from='ether'; // the topic a label's page was opened from, for the trail
+function go(id,keep){if(N()[id]&&N()[id].ref&&N()[N()[id].ref])id=N()[id].ref;
+ if(N()[id]&&hid(N()[id])&&!(keep==='fire'||(keep===true&&fm)))id='@g:'+norm(N()[id].label);
+ if(N()[focus])from=focus;fireIndex();if(!nd(id))id='ether';const n=nd(id);
+ fm=id!=='ether'&&id!=='air'&&!!((n.virtual&&!n.tag)||id==='fire'||(keep===true&&fm&&PS.has(id))||(keep==='fire'&&PS.has(id)));
  focus=id;delArm=false;$('res').hidden=true;render()}
 // ---------- Air & Fire are one place ----------
 // A project (Fire) is a topic marked proj:true that hangs under the subject it belongs to, or
@@ -303,9 +311,63 @@ const nameOf=n=>HUB[n.id]||n.label;
 const UN='unsorted';
 const isUn=n=>{let p=n;while(p){if(p.id===UN)return true;p=N()[p.parent]}return false};
 const unsorted=()=>kidsAll(UN).sort((a,b)=>b.id>a.id?1:-1);
+// ---------- genres and other labels ----------
+// Genre is a label (n.g, a list of names), not a place, so Film holds films and Fiction holds fiction.
+// Older maps have genre topics inside Film and Fiction. They stay saved as they are: whatever is inside
+// one counts as having that genre, and the topic itself is only shown if something is written on it.
+const PLACES=new Set(['film','movie','tv','tvshow','television','fiction','novel']);
+const named=n=>n.el==='air'&&!n.ref&&!n.proj&&!n.virtual&&PLACES.has(norm(n.label));
+function isPlace(n){if(!n||!named(n))return false;for(let p=N()[n.parent];p;p=N()[p.parent])if(named(p))return false;return true}
+const starter=n=>/^s\d+$/.test(n.id);
+const isGT=n=>n.lens==='Genre'&&(starter(n)||GEN.some(g=>norm(g[0])===norm(n.label)))&&isPlace(N()[n.parent]);
+const hid=n=>isGT(n)&&!started(n)&&!Object.keys(n.f||{}).length&&!(n.aka||[]).length;
+// Inside a place, a group (a movement, a country) sorts works; anything else is a work.
+const isGroup=n=>starter(n)||!!n.grp||isGT(n)||!!(n.lens&&n.lens!=='Genre'&&kidsAll(n.id).length);
+const worksIn=id=>kidsAll(id).filter(n=>!n.ref).flatMap(n=>isGroup(n)?worksIn(n.id):[n]);
+function placeOf(n){if(isGroup(n))return null;let p=N()[n.parent];while(p&&!isPlace(p)){if(!isGroup(p))return null;p=N()[p.parent]}return p||null}
+const homeOf=n=>{const p=N()[n.parent];return p&&hid(p)?N()[p.parent]:p};
+const genresOf=n=>{if(Array.isArray(n.g))return n.g;const p=N()[n.parent];return p&&isGT(p)?[p.label]:[]};
+const byName=a=>a.sort((x,y)=>x.label.localeCompare(y.label));
+function placeRing(id,lens){const all=byName(worksIn(id));if(lens==='All')return all;
+ const rest=tagPage(`@n:${id}:${lens}`),tail=rest.items.length?[rest]:[];
+ if(lens==='Genre'){const m=new Map();all.forEach(n=>genresOf(n).forEach(g=>{const k=norm(g);m.set(k,(m.get(k)||0)+1)}));
+  kidsAll(id).filter(n=>isGT(n)&&!hid(n)).forEach(n=>{const k=norm(n.label);if(!m.has(k))m.set(k,0)});
+  return byName([...m].map(([k,c])=>({...tagPage('@g:'+k),count:c}))).concat(tail)}
+ return sorted(id,lens).concat(tail)}
+const sorted=(id,lens)=>kidsAll(id).filter(n=>n.lens===lens||(!n.lens&&isGroup(n)));
+// Facet values are split at commas, so “Rome, Netherlands, Spain” is found under each of the three.
+const parts=v=>String(v||'').split(/[,;]/).map(x=>x.trim().replace(/^(then|and|or) /i,'')).filter(x=>norm(x));
+// A page that lists everything with one label. Nothing about it is saved; it is worked out when opened.
+function tagPage(id){if(typeof id!=='string'||id[0]!=='@')return null;const [kind,a,...b]=id.slice(1).split(':'),all=Object.values(N()),page=(tag,label,items,o)=>({id,tag,label,items:byName(items).map(n=>n.id),virtual:true,el:'air',parent:'air',links:[],note:'',f:{},...o});
+ if(kind==='g'){const hit=v=>norm(v)===a,items=all.filter(n=>genresOf(n).some(hit)),own=all.filter(n=>isGT(n)&&hit(n.label)),k=GEN.find(g=>hit(g[0]));
+  const label=k?k[0]:items.length?genresOf(items[0]).find(hit):own.length?own[0].label:'';return label?page('Genre',label,items,{gen:k,own:own.filter(n=>!hid(n))}):null}
+ if(kind==='f'){const F=FACETS.find(x=>x[0]===a),hit=v=>norm(v)===b.join(':'),items=F?all.filter(n=>!n.ref&&parts((n.f||{})[a]).some(hit)):[];return items.length?page(F[1],parts(items[0].f[a]).find(hit),items):null}
+ if(kind==='n'&&N()[a]){const lens=b.join(':'),in_=new Set(lens==='Genre'?[]:sorted(a,lens).flatMap(n=>desc(n.id)));
+  return page(nameOf(N()[a]),lens==='Genre'?'No genre yet':'Others',worksIn(a).filter(n=>lens==='Genre'?!genresOf(n).length:!in_.has(n.id)))}
+ return null}
+function tagCard(n){const by=new Map();n.items.forEach(id=>{const x=N()[id],h=placeOf(x)||homeOf(x)||x,k=nameOf(h);if(!by.has(k))by.set(k,[]);by.get(k).push(x)});
+ const chip=x=>`<button class="chip" data-go="${esc(x.id)}">${esc(nameOf(x))}</button>`;
+ return `<div class="tag" style="--c:var(--air)"><i></i>${esc(n.tag)}</div><h2 class="ttl" style="margin:0">${esc(n.label)}</h2>${n.gen?`<p class="def">${esc(n.gen[2])}</p><p class="def">For example: ${esc(n.gen[3])}.</p>`:''}
+ ${[...by].map(([k,x])=>`<h3>${esc(k)}</h3><div class="links">${x.map(chip).join('')}</div>`).join('')||`<p class="def">Nothing here yet.${n.tag==='Genre'?' Open a film, a show or a novel and tap “Add a genre”.':''}</p>`}
+ ${n.own&&n.own.length?`<h3>Written about ${esc(n.label)}</h3><div class="links">${n.own.map(x=>`<button class="chip" data-go="${esc(x.id)}">${esc(nameOf(homeOf(x)))} › ${esc(x.label)}</button>`).join('')}</div>`:''}`}
+// ---------- choosing a genre ----------
+let genAll=false;
+const allGenres=()=>{const m=new Map(GEN.map(g=>[norm(g[0]),{name:g[0],g,used:0}]));Object.values(N()).forEach(n=>genresOf(n).forEach(v=>{const k=norm(v);if(!k)return;if(!m.has(k))m.set(k,{name:v,g:null,used:0});m.get(k).used++}));return [...m.values()]};
+const genRank=(x,k)=>Math.min(rank(x.name,k),...(x.g?x.g[4]:[]).map(a=>rank(a,k)+.5));
+const findGenres=(v,max)=>{const k=norm(v);return k?allGenres().map(x=>[x,genRank(x,k)]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||b[0].used-a[0].used).slice(0,max):[]};
+function genSug(n){const v=$('gname').value.trim(),have=new Set(genresOf(n).map(norm)),p=placeOf(n),w=p&&/^(fiction|novel)$/.test(norm(p.label))?'b':'f',fits=x=>!x.g||x.g[1].includes(w)?0:1,free=x=>!have.has(norm(x.name));
+ const hits=findGenres(v,99),list=v?hits.map(x=>x[0]).filter(free):allGenres().filter(free).sort((a,b)=>fits(a)-fits(b)||b.used-a.used),few=genAll&&!v?byLabel(list):list.slice(0,5);
+ const exact=hits.some(x=>x[1]<1),taken=hits.some(x=>x[1]<1&&!free(x[0]));
+ $('gsug').innerHTML=(taken?'<p class="hint" style="padding:0 12px">Already added.</p>':'')+few.map(x=>`<button data-addg="${esc(x.name)}">${esc(x.name)}${x.g?`<small>${esc(x.g[2])}</small>`:''}</button>`).join('')+(v&&!exact&&norm(v)?`<button data-addg="${esc(v)}">Add “${esc(cut(v,40))}” as your own</button>`:'')+(!v&&!genAll&&list.length>5?`<button data-act="genall"><b>Show all ${list.length}</b></button>`:'');
+ $('gsug').hidden=false}
+const byLabel=a=>a.sort((x,y)=>x.name.localeCompare(y.name));
+function addGenre(n,v){v=v.trim();if(!norm(v))return;const hit=findGenres(v,1)[0],name=hit&&hit[1]<1?hit[0].name:v,have=genresOf(n);
+ if(!have.some(g=>norm(g)===norm(name)))n.g=[...have,name];mark(n.id);render();const b=document.querySelector('[data-act=gopen]');if(b)b.focus({preventScroll:true})}
+const genreRow=n=>{const g=genresOf(n);if(!g.length&&!placeOf(n))return '';
+ return `<div class="gen">${g.map(v=>`<span class="lk"><button data-go="${esc('@g:'+norm(v))}">${esc(v)}</button><button data-delg="${esc(v)}" aria-label="Remove genre ${esc(v)}">×</button></span>`).join('')}<button class="txt" data-act="gopen">${g.length?'Add another genre':'Add a genre'}</button></div><div id="gbox" hidden><input id="gname" aria-label="Genre" placeholder="Type a genre, or pick one" autocomplete="off"><div class="sug tall" id="gsug"></div></div>`};
 // "By dimension" regroups the projects by the arts' five dimensions (from Air › Arts & Letters).
 let PS=new Set(),V={};
-function nd(id){return N()[id]||V[id]}
+function nd(id){return N()[id]||V[id]||tagPage(id)}
 function fireIndex(){PS=new Set();V={};
  for(const n of Object.values(N()))if(n.proj){let p=n;while(p&&!PS.has(p.id)){PS.add(p.id);p=N()[p.parent]}}
  if(!fdim)return;
@@ -388,7 +450,7 @@ const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
 function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
 const svg=$('map');
 function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
- const f=nd(focus),kids=ring(focus),k=kids.length,cx=W/2,hub=focus==='ether',cy=hub?H/2:H/2-9,col=n=>fm&&!FIXED.includes(n.id)?'fire':isUn(n)&&!n.proj?UN:n.el,cnt=n=>n.virtual?n.items.length:fm?kidsAll(n.id).filter(c=>PS.has(c.id)).length:kidsAll(n.id).length+(n.id==='air'?kidsAll('fire').filter(c=>c.proj).length:0);
+ const f=nd(focus),kids=ring(focus),k=kids.length,cx=W/2,hub=focus==='ether',cy=hub?H/2:H/2-9,col=n=>fm&&!FIXED.includes(n.id)?'fire':isUn(n)&&!n.proj?UN:n.el,cnt=n=>n.virtual?n.count??n.items.length:!fm&&isPlace(n)?worksIn(n.id).length:fm?kidsAll(n.id).filter(c=>PS.has(c.id)).length:kidsAll(n.id).length+(n.id==='air'?kidsAll('fire').filter(c=>c.proj).length:0);
  // Leave room for the top circle and for the bottom circle plus its label (cy sits 9px high to share it).
  const size=R=>k?Math.max(16,Math.min(36,R*Math.sin(Math.PI/Math.max(k,4))*.5)):0,R0=Math.min(W/2-54,H/2-48);
  const R=Math.max(90,hub?R0:Math.min(R0,H/2-size(R0)-18)),cr=Math.max(34,Math.min(60,R*.36)),nr=size(R),ry=hub?Math.max(R,Math.min(H/2-54,R*1.5)):R; // on tall, narrow screens Ether's view stretches upward
@@ -418,19 +480,21 @@ const ro=new ResizeObserver(draw);ro.observe(svg);
 svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)go(g.dataset.id,true)});
 svg.addEventListener('keydown',e=>{const g=e.target.closest('[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.id,true)}});
 
-function crumbs(){const f=nd(focus);let t=f.virtual?[N().ether,N().air,N().fire,f]:trail(focus);
+function crumbs(){const f=nd(focus);let t=f.tag?[...trail(N()[from]?from:'ether'),f]:f.virtual?[N().ether,N().air,N().fire,f]:trail(focus);if(!fm)t=t.filter(n=>n.virtual||!hid(n));
  if(fm&&!f.virtual)t=[N().ether,N().air,N().fire,...t.slice(1).filter(x=>x.id!=='air'&&x.id!=='fire')];
  $('crumbs').innerHTML=t.map((n,i)=>`${i?'<span>›</span>':''}<button data-go="${esc(n.id)}" data-keep="1">${esc(nameOf(n))}</button>`).join('')}
 function lensbar(){const n=nd(focus);
  const show=fm||focus==='air'||(focus!=='ether'&&!n.proj&&PS.has(focus))?`<span class="src">Show</span><button class="chip${fm?'':' on'}" data-only="0">Everything</button><button class="chip${fm?' on':''}" data-only="1">Projects only</button>`:'';
  if(fm){$('lens').innerHTML=show+(focus==='fire'?`<span class="src">Sort by</span><button class="chip${fdim?'':' on'}" data-fdim="0">By subject</button><button class="chip${fdim?' on':''}" data-fdim="1">By dimension</button>`:'');return}
- const L=n.lenses;
- $('lens').innerHTML=show+(L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]||'your own lens')}</span>`:'')}
+ const L=n.virtual?null:lensList(n);
+ $('lens').innerHTML=show+(L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]??'your own lens')}</span>`:'')}
 function card(){const n=nd(focus),fx=FIXED.includes(n.id)||n.id===UN,un=isUn(n),same=cardFor===focus,open=new Set(same?[...document.querySelectorAll('.nt[open]')].map(d=>d.dataset.nid):[pinOf(nd(focus))]),wasOpen=same&&!!$('more')&&$('more').open;if(!same){promptI=0;promptOpen=false;editing=delNote=null}
  const jump=wantOpen;if(jump)open.add(jump);if(!same||wantTab||jump)tab=jump?'notes':wantTab||'notes';wantOpen=wantTab=null;
+ if(n.tag){cardFor=focus;$('card').innerHTML=tagCard(n);return}
  if(n.virtual){cardFor=focus;$('card').innerHTML=`<div class="tag" style="--c:var(--fire)"><i></i>Projects · by dimension</div><h2 class="ttl" style="padding:4px 0">${esc(n.label)}</h2><h3>Projects</h3><div class="links">${n.items.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(N()[id].label)}</button>`).join('')}</div>`;return}
- let h=`<div class="tag" style="--c:var(--${un?UN:n.el})"><i></i>${esc(un?'Unsorted':n.id==='air'?HUB.air:ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · projects only':''}${n.lens?` · ${esc(n.lens)}`:''}</div>
+ let h=`<div class="tag" style="--c:var(--${un?UN:n.el})"><i></i>${esc(un?'Unsorted':n.id==='air'?HUB.air:ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · projects only':''}${n.lens&&n.lens!=='Genre'?` · ${esc(n.lens)}`:''}</div>
  <input class="ttl" data-f="label" value="${esc(nameOf(n))}" aria-label="Topic name" ${fx?'readonly':''}>`;
+ if(!fx)h+=genreRow(n);
  if(INFO[n.id])h+=`<p class="def">${esc(INFO[n.id][0])}</p>`;
  if(n.id==='ether'){h+=newsHtml();const u=unsorted();if(u.length)h+=`<div class="new"><h3>Unsorted (${u.length})</h3>${u.slice(0,5).map(x=>`<button class="it" data-go="${esc(x.id)}">${esc(x.label)}</button>`).join('')}${u.length>5?`<button class="txt" data-go="${UN}">See all</button>`:''}</div>`;
   const oh=openHeads(),it=([x,e])=>`<button class="it" data-go="${esc(x.id)}" data-open="${esc(e.id)}"><span><b>${esc(e.head)}</b><small>${esc(cut(nameOf(x),24))}</small></span></button>`;
@@ -444,14 +508,14 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id)||n.id===UN,un=isUn(n),
  if(!fx&&th.length)rows.push(['Themes',chips(th)]);
  if(!fx&&other.length)rows.push(['Topics',chips(other)]);
  const mover=label=>`<div class="row nowrap"><input id="mvname" aria-label="${label}" placeholder="Type a place: movie, home, friends…" autocomplete="off"></div><div class="sug" id="mvsug" hidden></div><p class="hint" id="mvhint" role="status"></p>`;
- if(!fx){if(!un)h+=`<h3>Where it lives</h3><div class="links"><button class="chip" data-go="${esc(n.parent)}">${esc(pathOf(N()[n.parent]))}</button><button class="txt" data-act="mvopen">Move</button></div><div id="mvbox" hidden>${mover('Move to')}</div>`;
+ if(!fx){if(!un)h+=`<h3>Where it lives</h3><div class="links"><button class="chip" data-go="${esc(homeOf(n).id)}">${esc(pathOf(homeOf(n)))}</button><button class="txt" data-act="mvopen">Move</button></div><div id="mvbox" hidden>${mover('Move to')}</div>`;
   h+=`<h3>Also related to</h3>${rows.length?`<div class="conn">${rows.map(([l,x])=>`<span>${l}</span><div class="links">${x}</div>`).join('')}</div>`:''}<input id="conname" aria-label="Link to another topic" placeholder="Link to another topic" autocomplete="off"><div class="sug" id="consug" hidden></div><p class="hint" id="conhint" role="status">For a movie, that could be the book it came from. Linking doesn’t move anything.</p>
   <h3>Other names</h3><input id="aka" aria-label="Other names, separated by commas" placeholder="Names you might search for, with commas" value="${esc((n.aka||[]).join(', '))}">${ALIAS[n.label]?`<p class="hint">Search already knows: ${esc(ALIAS[n.label].join(', '))}.</p>`:''}`}
  if(!fx){const have=FACETS.filter(([k])=>n.f[k]);if(!same)facet=(FACETS.find(([k])=>!n.f[k])||FACETS[0])[0];
-  h+=`<h3>Facets</h3>${have.length?`<div class="conn">${have.map(([k,l])=>`<span>${l}</span><div class="links"><span class="lk"><button data-facet="${k}" aria-label="Edit ${l}">${esc(n.f[k])}</button><button data-delfacet="${k}" aria-label="Remove ${l}">×</button></span></div>`).join('')}</div>`:''}
+  h+=`<h3>Facets</h3>${have.length?`<div class="conn">${have.map(([k,l])=>`<span>${l}</span><div class="links"><span class="lk">${parts(n.f[k]).map(v=>`<button data-go="${esc(`@f:${k}:${norm(v)}`)}">${esc(v)}</button>`).join('')||`<button data-facet="${k}">${esc(n.f[k])}</button>`}</span><button class="txt" data-facet="${k}" aria-label="Edit ${l}">Edit</button><span class="lk"><button data-delfacet="${k}" aria-label="Remove ${l}">×</button></span></div>`).join('')}</div>`:''}
  <div class="pair"><select id="fack" aria-label="Facet">${FACETS.map(([k,l])=>`<option value="${k}"${k===facet?' selected':''}>${l}</option>`).join('')}</select><input id="facv" aria-label="Facet value" value="${esc(n.f[facet]||'')}" placeholder="e.g. ${esc(FACETS.find(x=>x[0]===facet)[2])}"><button class="btn" data-act="facet">Save</button></div>`}
  let more='';
- const grp=fm?[]:ring(n.id).filter(c=>!FIXED.includes(c.id)&&!c.ref&&!c.proj);
+ const grp=fm||(isPlace(n)&&['All','Genre'].includes(lensOf(n.id)))?[]:ring(n.id).filter(c=>!c.virtual).filter(c=>!FIXED.includes(c.id)&&!c.ref&&!c.proj);
  if(grp.length>=2)more+=`<h3>Group topics inside ${esc(nameOf(n))}</h3><input id="lvname" aria-label="Name of the new group" placeholder="Name of the new group"><div class="checks">${grp.map(c=>`<label><input type="checkbox" class="lvk" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('')}</div><button class="btn" data-act="level">Group the ticked topics</button>`;
  if(n.id==='ether'){more+=`<h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;more+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)&&!isUn(x)),d=all.filter(started).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
  if(!fx)more+=`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="del">${delArm?'Tap again to delete this and everything inside':'Delete topic'}</button></div>`;
@@ -466,7 +530,7 @@ const TABS={notes:'Notes',details:'Details'};
 let tab='notes',wantTab=null;
 function showTab(k){tab=k;document.querySelectorAll('[data-showtab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.showtab===k));document.querySelectorAll('[data-pane]').forEach(d=>d.hidden=d.dataset.pane!==k)}
 let cardFor=null,promptI=0,facet='core';
-const pathOf=x=>{if(FIXED.includes(x.id)||x.id===UN)return nameOf(x);if(isUn(x))return 'Unsorted › '+x.label;const p=N()[x.parent];return ELNAME[x.el]+(p&&!FIXED.includes(p.id)?' › '+p.label:'')+' › '+x.label};
+const pathOf=x=>{if(FIXED.includes(x.id)||x.id===UN)return nameOf(x);if(isUn(x))return 'Unsorted › '+x.label;const p=homeOf(x);return ELNAME[x.el]+(p&&!FIXED.includes(p.id)?' › '+p.label:'')+' › '+x.label};
 // Three sets of prompts. Reflect turns a topic through the five parts of the map (the parts
 // themselves have their own questions). Explore is the common topics of classical rhetoric, for
 // finding more to say. Discuss is the stasis questions, for finding where two people differ.
@@ -682,6 +746,35 @@ Libraries & archives: library
 News: current events, headlines, journalism`.split('\n').map(l=>{const i=l.lastIndexOf(': ');return [l.slice(0,i),l.slice(i+2).split(', ')]})));
 // A line on the card where two neighbors are easy to mix up.
 const DEF={__proto__:null,'Performing art':'Performed live, in front of you: theater, dance, live music. If it was recorded, look in Screen or Music.',Screen:'Recorded moving pictures. The same story on a stage would be theater, in Performing art.',Film:'One work, made to be seen whole. If it unfolds over episodes, it’s TV.',TV:'A story or show that unfolds over episodes. If it’s one complete work, it’s Film, wherever you watched it.',Music:'Songs, albums and the people who make them. A concert you went to is Live music, in Performing art.','Live music':'Music you were in the room for. The songs and artists themselves live in Music.',Theater:'Live on a stage. The script, read as a book, is Drama in Literature.'};
+// Genres: name, where it is used (f film and TV, b books), how it differs from its neighbors, examples, other names.
+const GEN=[
+['Science fiction','fb','A “what if” built on science or technology. If magic explains it, that’s fantasy.','Children of Time, Blade Runner',['sci-fi','scifi','sf']],
+['Fantasy','fb','Magic or myth is real. If science explains it, that’s science fiction.','The Lord of the Rings, Pan’s Labyrinth',['magic']],
+['Mystery','fb','Something already happened, and someone works out what. A thriller looks ahead to what might happen.','Murder on the Orient Express, Knives Out',['detective','whodunit']],
+['Thriller','fb','Danger is coming, and the tension is whether it can be stopped.','The Silence of the Lambs, Gone Girl',['suspense']],
+['Crime','fb','Follows criminals or the people after them. Unlike a mystery, you may know who did it.','The Godfather, Breaking Bad',['gangster','heist']],
+['Drama','f','Serious, and driven by people and their choices more than by action or jokes.','Past Lives, Manchester by the Sea',[]],
+['Comedy','fb','Made first of all to amuse.','Some Like It Hot, Three Men in a Boat',['funny','humor','sitcom']],
+['Romance','fb','The love story is the main story, not a side plot.','Pride and Prejudice, Before Sunrise',['love story','romcom','romantic comedy']],
+['Horror','fb','Made to frighten or unsettle. A thriller wants suspense; horror wants dread.','Dracula, The Shining',['scary']],
+['Literary','b','Style and inner life matter more than plot. A loose label: a book can be literary and something else too.','Mrs Dalloway, Beloved',['literary fiction']],
+['Historical','fb','Set in a real past that shapes the story.','Wolf Hall, Barry Lyndon',['historical fiction','period piece','costume drama']],
+['Magical realism','fb','The ordinary world, where impossible things happen and nobody is much surprised. Fantasy builds its own rules.','One Hundred Years of Solitude, Like Water for Chocolate',['magic realism']],
+['Dystopian','fb','A society gone badly wrong.','Nineteen Eighty-Four, Children of Men',['dystopia']],
+['Coming of age','fb','Someone young grows up, and that change is the story.','The Catcher in the Rye, Lady Bird',['bildungsroman','teen']],
+['Adventure','fb','A journey or quest full of risk.','Treasure Island, Raiders of the Lost Ark',['quest']],
+['Action','f','Fights, chases and stunts carry the story.','Die Hard, Mad Max: Fury Road',['superhero']],
+['War','fb','Life in, or right around, a war.','All Quiet on the Western Front, Saving Private Ryan',[]],
+['Western','fb','The American frontier: open land, and law that may not hold.','True Grit, The Searchers',['cowboy']],
+['Film noir','f','Dark crime stories, mostly from the 1940s and 50s, where one bad choice leads to the next.','Double Indemnity, The Big Sleep',['noir']],
+['Satire','fb','Uses humor to criticize. Comedy can be only for fun; satire has a target.','Animal Farm, Dr. Strangelove',['parody']],
+['Gothic','b','Old houses, secrets and dread, often with a romance inside.','Wuthering Heights, Rebecca',[]],
+['Musical','f','People sing, and the songs carry the story.','Singin’ in the Rain, West Side Story',[]],
+['Biopic','f','A real person’s life, played by actors. With the real people on screen, it’s a documentary.','Gandhi, Malcolm X',['biography','biographical']],
+['Documentary','f','Real people and events, not actors playing a story.','Hoop Dreams, Planet Earth',['docuseries','nonfiction']],
+['Animation','f','Drawn or computer-made. That’s how it’s made, not what it’s about, so you may want a second genre.','Spirited Away, Toy Story',['cartoon','anime']],
+['Children’s','fb','Made for children, though adults may love it too.','Charlotte’s Web, Paddington',['kids','family film']],
+['Reality TV','f','Real people in situations set up for the show. A documentary mostly follows what would happen anyway.','Survivor, The Great British Bake Off',['reality show']]];
 // Names match when they differ only by capitals, spaces, punctuation or a final s.
 const norm=v=>v.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').replace(/s$/,'');
 function near(a,b,max){if(Math.abs(a.length-b.length)>max)return false;let p=[...Array(b.length+1).keys()];
@@ -690,31 +783,31 @@ function near(a,b,max){if(Math.abs(a.length-b.length)>max)return false;let p=[..
 function rank(name,k){const a=norm(name);if(!a)return 9;if(a===k)return 0;if(a.startsWith(k))return 1;const w=name.split(/[\s–-]+/).map(norm);if(w.some(x=>x.startsWith(k)))return 2;if(k.length>2&&a.includes(k))return 3;
  const max=k.length>7?2:k.length>3?1:0;return max&&[a,...w].some(x=>x.length>3&&near(x,k,max))?4:9}
 function search(v,ok,max){const k=norm(v);if(!k)return [];
- return Object.values(N()).filter(x=>!x.ref&&ok(x)).map(x=>[x,Math.min(rank(nameOf(x),k),rank(x.label,k),...[...(x.aka||[]),...(ALIAS[x.label]||[])].map(a=>rank(a,k)+.5))]).filter(([,s])=>s<9).sort((a,b)=>a[1]-b[1]||a[0].label.length-b[0].label.length).slice(0,max)}
+ return Object.values(N()).filter(x=>!x.ref&&!hid(x)&&ok(x)).map(x=>[x,Math.min(rank(nameOf(x),k),rank(x.label,k),...[...(x.aka||[]),...(ALIAS[x.label]||[])].map(a=>rank(a,k)+.5))]).filter(([,s])=>s<9).sort((a,b)=>a[1]-b[1]||a[0].label.length-b[0].label.length).slice(0,max)}
 const under=x=>x.lens?` (shows when sorted ${x.lens.replace(/^(By )?/,'by ')})`:'';
 // ---------- "What's on your mind?": find a topic, or add one without choosing a place ----------
 function results(msg){const v=$('q').value.trim(),box=$('res'),n=nd(focus);if(!v){box.hidden=true;return}
- const m=search(v,x=>x.id!==UN,5),q=esc(cut(v,60)),opt=(k,t)=>`<button class="new1" data-new="${k}">${t}</button>`;
- let h=(msg?`<p>${msg}</p>`:'')+m.map(([x])=>`<button data-go="${esc(x.id)}">${esc(pathOf(x)+under(x))}</button>`).join('')+opt('any',`Add “${q}”, file it later`);
- if(!n.virtual&&n.id!=='ether'&&!isUn(n)){const w=esc(nameOf(n));if(n.id!=='fire')h+=opt('in',`Add “${q}” inside ${w}`);if(!n.proj)h+=opt('project',n.id==='fire'?`Add “${q}” as a project`:`Add “${q}” inside ${w}, as something you’re making`)}
+ const m=search(v,x=>x.id!==UN,5),gs=findGenres(v,2).filter(x=>x[1]<4),q=esc(cut(v,60)),opt=(k,t)=>`<button class="new1" data-new="${k}">${t}</button>`;
+ let h=(msg?`<p>${msg}</p>`:'')+m.map(([x])=>`<button data-go="${esc(x.id)}">${esc(pathOf(x)+under(x))}</button>`).join('')+gs.map(([x])=>`<button data-go="${esc('@g:'+norm(x.name))}">${esc(x.name)} (genre)</button>`).join('')+opt('any',`Add “${q}”, file it later`);
+ if(!n.virtual&&n.id!=='ether'&&!isUn(n)){const w=esc(nameOf(n));if(n.id!=='fire')h+=opt('in',`Add “${q}” inside ${w}`);if(isPlace(n)&&!['All','Genre'].includes(lensOf(n.id)))h+=opt('group',`Add “${q}” to the list: ${esc(lensOf(n.id))}`);if(!n.proj)h+=opt('project',n.id==='fire'?`Add “${q}” as a project`:`Add “${q}” inside ${w}, as something you’re making`)}
  box.innerHTML=h;box.hidden=false}
 function newTopic(home,v,proj,lens){const id='u'+Date.now().toString(36);proj=proj||!!home.proj;
  const x=N()[id]={id,parent:home.id,label:v,el:proj?'fire':home.el,note:'',f:{},links:[],by:'',talked:false};
  if(proj)x.proj=true;if(lens)x.lens=lens;mark(id);return x}
 function addNew(kind){const v=$('q').value.trim(),n=nd(focus);if(!v)return $('q').focus();
  if(kind==='any'&&!N()[UN]){N()[UN]={id:UN,parent:'ether',label:'Unsorted',el:'ether',note:'',f:{},links:[],by:'',talked:false};mark(UN)}
- const x=kind==='any'?newTopic(N()[UN],v):newTopic(n,v,kind==='project',kind==='project'?null:lensOf(n.id));
+ const x=kind==='any'?newTopic(N()[UN],v):newTopic(n,v,kind==='project',kind==='project'||(kind==='in'&&isPlace(n))?null:lensOf(n.id));if(kind==='group')x.grp=true;
  $('q').value='';go(x.id,kind==='any'?undefined:true);document.querySelector('[data-compose=new] textarea').focus()}
 // The Add button and Enter: add it, unless something already has that name. Then show it first.
 function capture(){const v=$('q').value.trim();if(!v)return $('q').focus();
- if(search(v,x=>x.id!==UN,1).some(([,s])=>s<1))return results('Already on the map. Open it, or add a new one:');addNew('any')}
+ if(search(v,x=>x.id!==UN,1).concat(findGenres(v,1)).some(([,s])=>s<1))return results('Already on the map. Open it, or add a new one:');addNew('any')}
 // ---------- moving a topic, and linking it to others ----------
 // A topic can't go inside itself, and only projects can live inside a project (or directly in Projects).
 const canHold=(n,x)=>x.id!==n.id&&x.id!==UN&&x.id!==n.parent&&!isUn(x)&&!desc(n.id).includes(x.id)&&(!!n.proj||(!x.proj&&x.id!=='fire'));
 const canLink=(n,x)=>x.id!==n.id&&!FIXED.includes(x.id)&&x.id!==UN&&!n.links.includes(x.id);
 function suggest(n,inp,box,ok,attr){const m=search($(inp).value,x=>ok(n,x),5);$(box).innerHTML=m.map(([x])=>`<button data-${attr}="${esc(x.id)}">${esc(pathOf(x))}</button>`).join('');$(box).hidden=!m.length;
- const hint=$(attr==='mv'?'mvhint':'conhint');if($(inp).value.trim())hint.textContent=m.length?'':'No match. Try another word.'}
-function moveTo(x,home,lens){x.parent=home.id;delete x.lens;if(lens)x.lens=lens;const all=desc(x.id);all.forEach(id=>N()[id].el=N()[id].proj?'fire':home.el);mark(...all)}
+ const hint=$(attr==='mv'?'mvhint':'conhint');if($(inp).value.trim()){const g=!m.length&&findGenres($(inp).value,1)[0];hint.textContent=m.length?'':g&&g[1]<4?`${g[0].name} is a genre now, not a place. ${attr==='mv'?'File this in Film, TV or Fiction, then tap “Add a genre”.':'Use “Add a genre” under the name of a film, show or novel.'}`:'No match. Try another word.'}}
+function moveTo(x,home,lens){const g=genresOf(x);if(g.length)x.g=g;x.parent=home.id;delete x.lens;if(lens)x.lens=lens;const all=desc(x.id);all.forEach(id=>N()[id].el=N()[id].proj?'fire':home.el);mark(...all)}
 function move(n,x){if(!x||!canHold(n,x))return;if(!isUn(n)&&!confirm(`Move “${n.label}” and everything inside it into “${nameOf(x)}”?`))return;
  // No lens: it shows however the new place is sorted.
  moveTo(n,x);const k=tab;go(n.id);showTab(k);status(`Moved to ${nameOf(x)}`);clearTimeout(timer);timer=setTimeout(flush,1500)}
@@ -744,6 +837,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.seen){pendSeen=+t.dataset.seen;if(me)S.seen={...S.seen,[me.id]:pendSeen};cache();schedule();return card()}
  if(t.dataset.showtab)return showTab(t.dataset.showtab);
  if(t.dataset.act==='mvopen'){$('mvbox').hidden=false;return $('mvname').focus()}
+ if(t.dataset.act==='gopen'){const b=$('gbox');b.hidden=!b.hidden;genAll=false;if(!b.hidden){$('gname').value='';genSug(n);$('gname').focus()}return}
+ if(t.dataset.act==='genall'){genAll=true;genSug(n);return}
+ if(t.dataset.addg)return addGenre(n,t.dataset.addg);
+ if(t.dataset.delg!==undefined){n.g=genresOf(n).filter(g=>g!==t.dataset.delg);mark(n.id);return render()}
  if(t.dataset.mv)return move(n,N()[t.dataset.mv]);
  if(t.dataset.link)return relate(n,N()[t.dataset.link]);
  if(t.dataset.act==='facet'){const v=$('facv').value.trim();if(v)n.f[facet]=v;else delete n.f[facet];mark(n.id);const nx=FACETS.find(([k])=>!n.f[k]);if(v&&nx)facet=nx[0];return card()}
@@ -755,15 +852,16 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   ids.forEach(id=>{const c=N()[id];if(c){c.parent=gid;delete c.lens}});mark(gid,...ids);return render()}
  if(t.dataset.help){const v=t.dataset.help;if(v==='reset'){helpStep=0;helpRes=null}else if(v==='yes')helpRes=HELP[helpStep][1];else{helpStep++;if(helpStep>=HELP.length)helpRes='none'}return card()}
  if(t.dataset.go!==undefined){wantOpen=t.dataset.open||null;wantTab=t.dataset.tab||null;if(FIXED.includes(t.dataset.go)){helpStep=0;helpRes=null}return go(t.dataset.go,t.dataset.keep?true:undefined)}
- if(t.dataset.lens!==undefined){n.lensSel=t.dataset.lens;mark(n.id);return render()}
+ if(t.dataset.lens!==undefined){n.lensSel=t.dataset.lens;if(isPlace(n))n.lensSet=1;mark(n.id);return render()}
  if(t.dataset.unlink!==undefined){n.links=n.links.filter(x=>x!==t.dataset.unlink);const o=N()[t.dataset.unlink];if(o)o.links=o.links.filter(x=>x!==n.id);mark(n.id,t.dataset.unlink);return render()}
- if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;if(gone.some(id=>N()[id].themes)){N().ether.setup=true;mark('ether')}gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
+ if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=homeOf(n).id;if(gone.some(id=>N()[id].themes)){N().ether.setup=true;mark('ether')}gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
 document.addEventListener('input',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.nf){const c=t.closest('[data-compose]'),id=c.dataset.compose,k=dkey(n.id,id==='new'?null:id),x=id===OLD?{text:n.note}:(n.notes||{})[id];
   const d={text:c.querySelector('textarea').value,title:c.querySelector('input').value};if(!x||d.text!==x.text||d.title!==(x.title||''))draft(k,d);else draft(k,null);
   if(id==='new')c.querySelector('.drop').hidden=!(d.text||d.title)}
  else if(t.dataset.f){n[t.dataset.f]=t.value;mark(n.id)}
  else if(t.id==='conname')suggest(n,'conname','consug',canLink,'link');
+ else if(t.id==='gname')genSug(n);
  else if(t.id==='mvname')suggest(n,'mvname','mvsug',canHold,'mv')});
 document.addEventListener('change',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.f==='label'){if(!t.value.trim()){t.value=n.label='Untitled';mark(n.id)}crumbs();draw()}
@@ -771,7 +869,7 @@ document.addEventListener('change',e=>{const t=e.target,n=nd(focus);if(!n||n.vir
  if(t.id==='aka'){const a=[...new Set(t.value.split(',').map(x=>x.trim()).filter(Boolean))];if(a.length)n.aka=a;else delete n.aka;mark(n.id)}});
 document.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Escape'&&e.target.closest('.search'))return void($('res').hidden=true);
  // Enter picks the first suggestion when moving or linking.
- const S1={mvname:'mvsug',conname:'consug'}[e.target.id];if(S1&&e.key==='Enter'){e.preventDefault();const b=$(S1).querySelector('button');if(b&&!$(S1).hidden)b.click();return}
+ const S1={mvname:'mvsug',conname:'consug',gname:'gsug'}[e.target.id];if(S1&&e.key==='Enter'){e.preventDefault();if(!e.target.value.trim())return;const b=$(S1).querySelector('button');if(b&&!$(S1).hidden)b.click();return}
  const K={q:'capture',facv:'facet'}[e.target.id];if(K&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${K}]`).click()}});
 $('q').addEventListener('input',()=>results());$('q').addEventListener('focus',()=>results());
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').hidden=true;else if(e.target.closest('[data-go]'))$('q').value=''},true);
