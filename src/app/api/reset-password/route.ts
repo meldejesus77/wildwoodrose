@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import { NextResponse } from 'next/server';
+import { clearLoginTries } from '@/lib/loginLimit';
 import prisma from '@/lib/prisma';
 import { readResetToken, verifyResetToken } from '@/lib/passwordReset';
 
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({ where: { id: user.id }, data: { hashedPassword } });
+    // The password is already changed, so a failure here must not look like a failed reset.
+    await clearLoginTries(user.id).catch(() => console.error('CLEAR_LOGIN_TRIES_ERROR'));
 
     return NextResponse.json({ message: 'Password reset successfully', email: user.email });
   } catch (error) {

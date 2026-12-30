@@ -13,8 +13,10 @@ const nextConfig = {
     EXPLORE_EMAILS: process.env.EXPLORE_EMAILS ?? '',
     // Accounts allowed to use /dev, comma-separated. Falls back to EXPLORE_EMAILS.
     DEV_EMAILS: process.env.DEV_EMAILS ?? '',
-    // Never add the Claude key here: this block copies values into the build.
-    // The server reads it from AWS Parameter Store instead (see src/lib/claude.ts).
+    // Accounts allowed into household.wildwoodrose.org, comma-separated. Empty means nobody.
+    HOUSEHOLD_EMAILS: process.env.HOUSEHOLD_EMAILS ?? '',
+    // Never add the Claude key or the household signing key here: this block copies values into the build.
+    // The server reads them from AWS Parameter Store instead (see src/lib/claude.ts and src/lib/householdAccess.ts).
   },
 };
 

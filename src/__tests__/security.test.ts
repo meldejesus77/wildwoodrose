@@ -30,6 +30,10 @@ describe('next.config.mjs — env block', () => {
     expect(exposed).toBe(false)
   })
 
+  test('the household signing key is never read from an env var', () => {
+    expect(config).not.toMatch(/SIGNING_KEY\s*:/)
+  })
+
   test('AUTH_SECRET is not unnecessarily re-exported to client', () => {
     // AUTH_SECRET is legitimately in env block for NextAuth — just document the risk
     // This test passes but serves as a reminder to review if the pattern changes

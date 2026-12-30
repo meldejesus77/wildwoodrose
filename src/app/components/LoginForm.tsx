@@ -32,7 +32,7 @@ export function LoginForm() {
     });
 
     if (result?.error) {
-      setError('Invalid email or password. Please try again.');
+      setError('Invalid email or password. After 10 wrong tries, sign-in pauses for 15 minutes. Resetting your password ends the pause.');
     } else if (result?.ok) {
       // Set hh_auth on .wildwoodrose.org so household subdomain doesn't prompt again.
       await fetch('/api/auth/set-household-cookie', { method: 'POST' });
@@ -52,8 +52,8 @@ export function LoginForm() {
           targetIsExternal = true;
         }
       } catch {}
-      // External wildwoodrose subdomain or Josefina static pages need a full page load.
-      if (targetIsExternal || target.startsWith('/josefina')) window.location.assign(target);
+      // Other subdomains, API addresses (household sign-in) and Josefina's static pages need a full page load.
+      if (targetIsExternal || target.startsWith('/josefina') || target.startsWith('/api/')) window.location.assign(target);
       else router.push(target);
     }
   };

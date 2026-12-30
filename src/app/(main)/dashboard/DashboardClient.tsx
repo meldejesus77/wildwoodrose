@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { signOut } from 'next-auth/react';
 import { ArrowRight, LogOut } from 'lucide-react';
 
 const apps = [
@@ -67,17 +66,20 @@ export default function DashboardClient({ userName, showDev }: { userName: strin
           {userName && (
             <span style={{ fontSize: 13, color: 'rgba(240,240,240,0.4)' }}>{userName}</span>
           )}
-          <button
-            onClick={() => signOut({ callbackUrl: '/' })}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              background: 'none', border: 'none', color: 'rgba(240,240,240,0.5)',
-              cursor: 'pointer', fontSize: 13, padding: 0,
-            }}
-          >
-            <LogOut size={14} />
-            Sign out
-          </button>
+          {/* A form, so one request signs out of this site and household together. */}
+          <form method="post" action="/api/sign-out" style={{ display: 'flex' }}>
+            <button
+              type="submit"
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                background: 'none', border: 'none', color: 'rgba(240,240,240,0.5)',
+                cursor: 'pointer', fontSize: 13, padding: 0,
+              }}
+            >
+              <LogOut size={14} />
+              Sign out
+            </button>
+          </form>
         </div>
       </nav>
 
