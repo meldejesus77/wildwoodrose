@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowRight, Layers, BookOpen, Shield, Zap } from 'lucide-react';
+import { ArrowRight, BookOpen, Shield, Zap } from 'lucide-react';
 
 const TesseractCanvas = dynamic(() => import('./TesseractCanvas'), {
   ssr: false,
@@ -11,12 +11,6 @@ const TesseractCanvas = dynamic(() => import('./TesseractCanvas'), {
 });
 
 const features = [
-  {
-    icon: Layers,
-    title: 'Budget & Finance',
-    description:
-      'Plaid-connected budget tracker with AI-powered transaction categorization and real-time spending insights.',
-  },
   {
     icon: BookOpen,
     title: 'Spanish Learning',
@@ -151,7 +145,7 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
             className="text-lg md:text-xl leading-relaxed mb-10"
             style={{ color: 'rgba(240,240,240,0.45)', maxWidth: '38rem' }}
           >
-            Budget tracking, Spanish learning, household schedules, and retirement planning —
+            Spanish learning, household schedules, and retirement planning —
             all your tools in one place.
           </p>
 
@@ -188,7 +182,7 @@ export default function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           {features.map(({ icon: Icon, title, description }) => (
             <div
               key={title}
