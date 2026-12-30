@@ -6,13 +6,6 @@ import { ArrowRight, LogOut } from 'lucide-react';
 
 const apps = [
   {
-    name: 'Budget Tracker',
-    description: 'Plaid-connected spending dashboard with AI transaction categorization.',
-    href: 'https://budget.wildwoodrose.org',
-    external: true,
-    status: 'active',
-  },
-  {
     name: 'Spanish',
     description: 'Verb conjugation flashcards with spaced repetition.',
     href: '/spanish',
