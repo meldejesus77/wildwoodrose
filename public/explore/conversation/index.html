@@ -49,7 +49,7 @@ details.people div{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px Figtree,sans-serif;min-height:40px;cursor:pointer}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .src{font-size:13px;color:var(--mute)}
-.search{position:relative;margin-left:auto;width:min(240px,100%)}
+.find{display:flex;gap:8px;margin-left:auto;width:min(340px,100%)}.search{position:relative;flex:1}
 input,textarea,select{font:16px Figtree,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
 textarea{min-height:90px;resize:vertical}
 :focus-visible{outline:3px solid var(--air);outline-offset:2px}
@@ -64,6 +64,10 @@ svg .lbl{font:600 13px Figtree,sans-serif;fill:var(--ink);paint-order:stroke;str
 svg .spoke{stroke:var(--line);stroke-width:1.5}svg .orbit{fill:none;stroke:var(--line);stroke-dasharray:3 6}
 svg .half{font:600 15px Fraunces,Georgia,serif;fill:var(--mute);letter-spacing:.02em}svg .done{fill:none;stroke:var(--ink);stroke-width:2}
 .legend{font-size:13px;color:var(--mute);margin:4px 0 0}
+.addf{border:1px solid var(--line);border-radius:12px;padding:12px 12px 4px;margin-top:10px;display:grid;gap:8px}.row.nowrap{flex-wrap:nowrap}.addf .hint{margin:0}
+.dup{border-top:1px solid var(--line);font-size:14px}.dup p{margin:8px 0 0;color:var(--mute);font-size:13px}.dup .it{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center;border-bottom:1px solid var(--line)}.dup .it span{flex:1 1 12em;padding:6px 0;overflow-wrap:anywhere}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:16px 0 14px}.tabs button{border:0;background:none;color:var(--mute);font:600 15px Figtree,sans-serif;padding:0;min-height:44px;cursor:pointer}.tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -2px var(--ink)}
+.pane>h3:first-child{margin-top:0}
 .tag{display:inline-flex;gap:8px;align-items:center;font:700 13px Figtree,sans-serif;color:var(--c)}
 .tag i{width:12px;height:12px;border-radius:50%;background:var(--c)}
 .ttl{font:600 clamp(26px,3.4vw,34px)/1.1 Fraunces,Georgia,serif;border:0;background:none;padding:4px 0;border-bottom:1px dashed transparent;border-radius:0}
@@ -124,7 +128,15 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
     <nav class="crumbs" id="crumbs"></nav>
     <div class="tools">
       <div class="lens" id="lens"></div>
-      <div class="search"><input id="q" placeholder="Find a topic" aria-label="Find a topic" autocomplete="off"><div class="results" id="res" hidden></div></div>
+      <div class="find"><div class="search"><input id="q" placeholder="Find a topic" aria-label="Find a topic" autocomplete="off"><div class="results" id="res" hidden></div></div>
+      <button class="btn" id="addBtn" data-act="addopen" aria-expanded="false" aria-controls="addf">+ Add</button></div>
+    </div>
+    <div class="addf" id="addf" role="group" aria-label="Add a topic" hidden>
+      <div class="row" id="addrels"></div>
+      <div class="row nowrap"><input id="addname" aria-label="Name of the new topic" aria-describedby="addhint" placeholder="Name" autocomplete="off"><button class="btn" id="addgo" data-act="addgo">Add</button></div>
+      <p class="hint" id="addhint"></p>
+      <div class="dup" id="adddup" hidden></div>
+      <div class="row nowrap"><p class="hint" id="addmsg" role="status" style="flex:1"></p><button class="txt" data-act="addclose">Close</button></div>
     </div>
     <div class="fig"><svg id="map" role="img" aria-label="Topic map"></svg></div>
     <p class="legend">A ring around a topic = it has notes or questions. A number = topics inside it. Red = something you’re making.</p>
@@ -264,7 +276,7 @@ function adopt(data,v){const nodes=data.nodes;for(const id of Object.keys(pend))
  if(pendNames)data.names=S.names;S=data;ver=v;cache();upgradeV3();
  if(!N()[focus])focus='ether';
  const a=document.activeElement,typing=a&&$('card').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
- fireIndex();if(!nd(focus)){focus='ether';fm=false}crumbs();lensbar();draw();if(!typing)card()}
+ fireIndex();if(!nd(focus)){focus='ether';fm=false}crumbs();lensbar();draw();if(!typing)card();addUi()}
 // Asks the server for anything newer than our version. Returns false if it couldn't reach it.
 async function pull(quiet){
  if(blocked)return true;if(busy)return true;
@@ -339,7 +351,7 @@ function noteHtml(n,x,open){const pin=x.id===pinOf(n);
  return `<details class="nt" data-nid="${esc(x.id)}"${open?' open':''}><summary><b>${pin?'📌 ':''}${esc(titleOf(x))}</b><small>${esc(byline(x))}</small></summary>${editing===x.id?composer(n.id,x.id,x):
  `<p class="body">${esc(x.text)}</p><div class="row"><button class="txt" data-editnote="${esc(x.id)}">Edit</button><button class="txt" data-pin="${esc(x.id)}">${pin?'Unpin':'Pin to top'}</button><button class="txt" data-delnote="${esc(x.id)}">${delNote===x.id?'Tap again to delete':'Delete'}</button>${x.edited?`<span class="src">Edited ${esc(day(x.edited))}</span>`:''}</div>`}</details>`}
 function notesHtml(n,open){const all=notesOf(n),top=all.filter(x=>x.id===pinOf(n)),rest=all.filter(x=>x.id!==pinOf(n)),h=x=>noteHtml(n,x,open.has(x.id)||editing===x.id);
- return `<h3>Notes</h3>${top.map(h).join('')}${composer(n.id)}${rest.map(h).join('')}`}
+ return `${top.map(h).join('')}${composer(n.id)}${rest.map(h).join('')}`}
 function saveNote(n,id){const k=dkey(n.id,id==='new'?null:id),was=(n.notes||{})[id],d=drafts[k]||(id===OLD?{text:n.note}:was)||{},text=(d.text||'').trim();
  if(!text)return document.querySelector(`[data-compose="${id}"] textarea`).focus();
  const title=(d.title||'').trim()||(d.q||''),nid=was?id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -351,13 +363,13 @@ function deleteNote(n,id){if(delNote!==id){delNote=id;return card()}
  delNote=null;draft(dkey(n.id,id),null);
  if(id===OLD){n.note='';mark(n.id)}else{delete n.notes[id];markNote(n.id,id);if(n.pin===id){n.pin='';mark(n.id)}}
  draw();card()}
-function answer(n,q){draft(dkey(n.id),{...drafts[dkey(n.id)],q});card();const t=document.querySelector('[data-compose=new] textarea');t.scrollIntoView({block:'center'});t.focus()}
+function answer(n,q){draft(dkey(n.id),{...drafts[dkey(n.id)],q});wantTab='notes';card();const t=document.querySelector('[data-compose=new] textarea');t.scrollIntoView({block:'center'});t.focus()}
 // ---------- what's new: additions by the other person since this one last marked them as seen ----------
 function news(){if(!me)return [];const since=(S.seen||{})[me.id]||0;
  return (S.log||[]).filter(e=>{const t=N()[e.id];return e.at>since&&e.by!==me.id&&t&&(e.kind!=='note'||(t.notes||{})[e.note])&&(e.kind!=='question'||(t.qs||[]).includes(e.q))}).reverse()}
 function newsHtml(){const a=news();if(!a.length)return `<div class="new"><h3>What’s new</h3><p class="src" style="margin:0 0 8px">Nothing new from anyone else. What they add will show up here.</p></div>`;
  const it=e=>{const t=N()[e.id],what=e.kind==='note'?titleOf(t.notes[e.note]):e.kind==='question'?e.q:'New topic';
-  return `<button class="it" data-go="${esc(e.id)}"${e.kind==='note'?` data-open="${esc(e.note)}"`:''}><span><b>${esc(nameOf(t))}</b><small>${esc(e.who)} · ${esc(day(e.at))}</small></span><i>${e.kind==='question'?'Question: ':e.kind==='note'?'Note: ':''}${esc(what)}</i></button>`};
+  return `<button class="it" data-go="${esc(e.id)}"${e.kind==='note'?` data-open="${esc(e.note)}"`:e.kind==='question'?' data-tab="questions"':''}><span><b>${esc(nameOf(t))}</b><small>${esc(e.who)} · ${esc(day(e.at))}</small></span><i>${e.kind==='question'?'Question: ':e.kind==='note'?'Note: ':''}${esc(what)}</i></button>`};
  return `<div class="new"><h3>What’s new (${a.length})</h3>${a.slice(0,6).map(it).join('')}${a.length>6?`<details><summary>Show ${a.length-6} more</summary>${a.slice(6).map(it).join('')}</details>`:''}<button class="txt" data-seen="${a[0].at}">Mark all as seen</button></div>`}
 const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
 function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
@@ -386,7 +398,7 @@ function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  s+=`<text x="${cx}" y="${ty}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[0])}</text>`;
  if(lines[1])s+=`<text x="${cx}" y="${ty+(fx?15:17)}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[1])}</text>`;
  s+='</g>';
- if(!k)s+=`<text class="lbl" x="${cx}" y="${cy+cr+34}" text-anchor="middle">Nothing inside yet. Add a topic from the card.</text>`;
+ if(!k)s+=`<text class="lbl" x="${cx}" y="${cy+cr+34}" text-anchor="middle">Nothing inside yet. Tap + Add to start.</text>`;
  svg.innerHTML=s}
 const ro=new ResizeObserver(draw);ro.observe(svg);
 svg.addEventListener('click',e=>{const g=e.target.closest('[data-id]');if(g)go(g.dataset.id,true)});
@@ -401,25 +413,25 @@ function lensbar(){const n=nd(focus);
  const L=n.lenses;
  $('lens').innerHTML=show+(L?`<span class="src">Sort by</span>${L.map(l=>`<button class="chip${l===lensOf(focus)?' on':''}" data-lens="${esc(l)}">${esc(l)}</button>`).join('')}<span class="src">${esc(LENSSRC[lensOf(focus)]||'your own lens')}</span>`:'')}
 function card(){const n=nd(focus),fx=FIXED.includes(n.id),same=cardFor===focus,open=new Set(same?[...document.querySelectorAll('.nt[open]')].map(d=>d.dataset.nid):[pinOf(nd(focus))]),wasOpen=same&&!!$('more')&&$('more').open;if(!same){promptI=0;editing=delNote=null}
- const jump=wantOpen;if(jump)open.add(jump);wantOpen=null;
+ const jump=wantOpen;if(jump)open.add(jump);if(!same||wantTab||jump)tab=jump?'notes':wantTab||'notes';wantOpen=wantTab=null;
  if(n.virtual){cardFor=focus;$('card').innerHTML=`<div class="tag" style="--c:var(--fire)"><i></i>Projects · by dimension</div><h2 class="ttl" style="padding:4px 0">${esc(n.label)}</h2><h3>Projects</h3><div class="links">${n.items.map(id=>`<button class="chip" data-go="${esc(id)}">${esc(N()[id].label)}</button>`).join('')}</div>`;return}
  let h=`<div class="tag" style="--c:var(--${n.el})"><i></i>${esc(n.id==='air'?HUB.air:ELNAME[n.el])}${n.proj?' · project':''}${fm&&!n.proj&&!fx?' · projects only':''}${n.lens?` · ${esc(n.lens)}`:''}</div>
  <input class="ttl" data-f="label" value="${esc(nameOf(n))}" aria-label="Topic name" ${fx?'readonly':''}>`;
  if(INFO[n.id])h+=`<p class="def">${esc(INFO[n.id][0])}</p>`;
  if(n.id==='ether')h+=newsHtml();
- const qs=n.qs||[];
- h+=`<h3>Questions</h3>${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span style="flex:1">${esc(q)}</span><button class="txt" data-answer="${i}">Answer</button><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="prompt"><div class="sets" role="group" aria-label="Kind of prompt">${Object.keys(PSETS).map(k=>`<button data-pset="${k}" aria-pressed="${k===pset}">${PSETS[k]}</button>`).join('')}</div><p id="prompt" aria-live="polite">${promptHtml(n)}</p><button data-act="answerprompt">Answer</button> &nbsp; <button data-act="prompt">Show another</button></div>
+ const qs=n.qs||[],top=h;h='';
+ h+=`${qs.length?`<ul class="ourqs">${qs.map((q,i)=>`<li><span style="flex:1">${esc(q)}</span><button class="txt" data-answer="${i}">Answer</button><button data-delq="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>`:''}<div class="prompt"><div class="sets" role="group" aria-label="Kind of prompt">${Object.keys(PSETS).map(k=>`<button data-pset="${k}" aria-pressed="${k===pset}">${PSETS[k]}</button>`).join('')}</div><p id="prompt" aria-live="polite">${promptHtml(n)}</p><button data-act="answerprompt">Answer</button> &nbsp; <button data-act="prompt">Show another</button></div>
  <div class="row" style="flex-wrap:nowrap"><input id="newq" aria-label="Add your own question" placeholder="Add your own question"><button class="btn" data-act="q">Add</button></div>`;
- h+=notesHtml(n,open);
+ const questions=h;h='';
  if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Meaning and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${helpHome()}</b>${helpRes==='fire'?', as a project under its subject':''}.</p><div class="row"><button class="chip" data-go="${helpRes==='fire'?'air':helpRes}">Open ${helpHome()}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div>`}
- const rels=relsFor(n);if(!same||!rels.includes(rel))rel=fm&&rels.includes('project')?'project':rels[0];pick=null;
+ if(!same)rel='related';pick=null;
  const lk=(n.links||[]).filter(id=>N()[id]),chips=x=>x.map(id=>`<span class="lk"><button data-go="${esc(id)}">${esc(N()[id].label)}</button><button data-unlink="${esc(id)}" aria-label="Remove link to ${esc(N()[id].label)}">×</button></span>`).join('');
  const th=lk.filter(inThemes),other=lk.filter(id=>!th.includes(id)),rows=[];
  if(!fx&&N()[n.parent])rows.push(['Parent',`<button class="chip" data-go="${esc(n.parent)}">${esc(nameOf(N()[n.parent]))}</button>`]);
  if(!fx&&th.length)rows.push(['Themes',chips(th)]);
  if(!fx&&other.length)rows.push(['Related',chips(other)]);
- h+=`<h3>Connections</h3>${rows.length?`<div class="conn">${rows.map(([l,x])=>`<span>${l}</span><div class="links">${x}</div>`).join('')}</div>`:''}
- <div class="pair"><select id="conrel" aria-label="Relationship">${rels.map(r=>`<option value="${r}"${r===rel?' selected':''}>${RELS[r]}</option>`).join('')}</select><input id="conname" aria-label="Topic name" placeholder="Topic name" autocomplete="off"><button class="btn" data-act="connect">Add</button></div>
+ if(!fx)h+=`<h3>Connections</h3>${rows.length?`<div class="conn">${rows.map(([l,x])=>`<span>${l}</span><div class="links">${x}</div>`).join('')}</div>`:''}
+ <div class="pair"><select id="conrel" aria-label="Relationship">${['related','parent'].map(r=>`<option value="${r}"${r===rel?' selected':''}>${RELS[r]}</option>`).join('')}</select><input id="conname" aria-label="Topic name" placeholder="Topic name" autocomplete="off"><button class="btn" data-act="connect">Add</button></div>
  <div class="sug" id="consug" hidden></div><p class="hint" id="conhint" role="status">${relHint(n)}</p>`;
  if(!fx){const have=FACETS.filter(([k])=>n.f[k]);if(!same)facet=(FACETS.find(([k])=>!n.f[k])||FACETS[0])[0];
   h+=`<h3>Facets</h3>${have.length?`<div class="conn">${have.map(([k,l])=>`<span>${l}</span><div class="links"><span class="lk"><button data-facet="${k}" aria-label="Edit ${l}">${esc(n.f[k])}</button><button data-delfacet="${k}" aria-label="Remove ${l}">×</button></span></div>`).join('')}</div>`:''}
@@ -429,14 +441,19 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id),same=cardFor===focus,o
  if(grp.length>=2)more+=`<h3>Group topics inside ${esc(nameOf(n))}</h3><input id="lvname" aria-label="Name of the new group" placeholder="Name of the new group"><div class="checks">${grp.map(c=>`<label><input type="checkbox" class="lvk" value="${esc(c.id)}"> ${esc(c.label)}</label>`).join('')}</div><button class="btn" data-act="level">Group the ticked topics</button>`;
  if(n.id==='ether'){more+=`<h3>House rules</h3><ol class="qs">${RULES.map(r=>`<li>${r}</li>`).join('')}</ol>`;more+=`<h3>Where your talks have gone</h3><div class="bars">${['earth','water','air','fire','ether'].map(e=>{const all=Object.values(N()).filter(x=>x.el===e&&!FIXED.includes(x.id)),d=all.filter(started).length,p=all.length?Math.round(d/all.length*100):0;return `<div style="--c:var(--${e})"><b>${ELNAME[e]}</b><span><em style="width:${p}%"></em></span><small>${d} of ${all.length}</small></div>`}).join('')}</div>`}
  if(!fx)more+=`<div class="row" style="margin-top:20px"><button class="btn ghost" data-act="del">${delArm?'Tap again to delete this and everything inside':'Delete topic'}</button></div>`;
- if(more)h+=`<details class="ins" id="more"${wasOpen?' open':''}><summary>More</summary>${more}</details>`;
- h+=`<p class="note">Changes save on their own and show up on the other phone within a few seconds.</p>`;
+ if(more)h+=`<details class="ins" id="more"${wasOpen||(!same&&!h)?' open':''}><summary>More</summary>${more}</details>`;
+ const panes={notes:notesHtml(n,open),questions,details:h},count={notes:notesOf(n).length,questions:qs.length};
+ if(!panes[tab])tab='notes';
  cardFor=focus;
- $('card').innerHTML=h;
+ $('card').innerHTML=top+`<div class="tabs" role="group" aria-label="Sections">${Object.keys(TABS).filter(k=>panes[k]).map(k=>`<button data-showtab="${k}" aria-pressed="${k===tab}">${TABS[k]}${count[k]?` (${count[k]})`:''}</button>`).join('')}</div>${Object.keys(TABS).map(k=>`<div class="pane" data-pane="${k}"${k===tab?'':' hidden'}>${panes[k]}</div>`).join('')}<p class="note">Notes save when you tap Save. Everything else saves on its own. Both show up on the other phone within a few seconds.</p>`;
  if(jump){const d=document.querySelector(`.nt[data-nid="${jump}"]`);if(d)d.scrollIntoView({block:'nearest'})}}
+// The card's three tabs. A topic opens on its notes.
+const TABS={notes:'Notes',questions:'Questions',details:'Details'};
+let tab='notes',wantTab=null;
+function showTab(k){tab=k;document.querySelectorAll('[data-showtab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.showtab===k));document.querySelectorAll('[data-pane]').forEach(d=>d.hidden=d.dataset.pane!==k)}
 // ---------- the Connections line: a relationship, a topic name, Add ----------
-const RELS={child:'Child',sibling:'Sibling',parent:'Parent',related:'Related',project:'Project'};
-let cardFor=null,promptI=0,facet='core',rel='child',pick=null;
+const RELS={parent:'Parent',related:'Related'};
+let cardFor=null,promptI=0,facet='core',rel='related',pick=null;
 const pathOf=x=>{if(FIXED.includes(x.id))return nameOf(x);const p=N()[x.parent];return ELNAME[x.el]+(p&&!FIXED.includes(p.id)?' › '+p.label:'')+' › '+x.label};
 // Three sets of prompts. Reflect turns a topic through the five parts of the map (the parts
 // themselves have their own questions). Explore is the common topics of classical rhetoric, for
@@ -454,45 +471,70 @@ function prompt_(n){const x=SAYAS[n.id]||(/[?!.]$/.test(n.label)?`“${n.label}�
  const e=PE[promptI%5];return {name:ELNAME[e],c:e,q:WHEEL[e](x)}}
 const promptQ=n=>prompt_(n).q;
 function promptHtml(n){const p=prompt_(n);return (p.name?`<b style="--c:var(--${p.c})">${esc(p.name)}</b> · `:'')+esc(p.q)}
-function relsFor(n){return n.id==='ether'?['child']:n.id==='fire'?['project']:FIXED.includes(n.id)?['child','project']:n.proj?['child','sibling','parent','related']:['child','sibling','parent','related','project']}
-function relHint(n){const l=esc(nameOf(n)),p=N()[n.parent],ln=lensOf(n.id);
- return {child:`Adds a topic inside ${l}${ln&&!n.proj?`, under ${esc(ln)}`:''}.`,sibling:`Adds a topic beside ${l}${p?`, inside ${esc(nameOf(p))}`:''}.`,
-  parent:`A new name adds a level above ${l}. An existing topic moves ${l} into it.`,related:`Links ${l} to an existing topic. Neither one moves.`,project:`Adds something you’re making. It shows on the map in red.`}[rel]}
+function relHint(n){const l=esc(nameOf(n));
+ return {parent:`A new name adds a level above ${l}. An existing topic moves ${l} into it.`,related:`Links ${l} to an existing topic. Neither one moves.`}[rel]}
 // Which existing topics can be used with the chosen relationship. A topic can't go inside itself,
 // and only projects can live inside a project (or directly in Fire).
-function canPick(n,x){
+function canPick(n,x,rel){
  if(x.id===n.id||x.ref||x.id==='ether')return false;
  if(rel==='related')return !FIXED.includes(x.id)&&!n.links.includes(x.id);
  if(rel==='parent')return x.id!==n.parent&&!desc(n.id).includes(x.id)&&(!!n.proj||(!x.proj&&x.id!=='fire'));
- const home=rel==='sibling'?N()[n.parent]:n;
+ const home=homeFor(n,rel);
  if(!home||FIXED.includes(x.id)||x.parent===home.id||desc(x.id).includes(home.id))return false;
  return rel==='project'||home.proj||home.id==='fire'?!!x.proj:!x.proj}
 function suggest(){const n=nd(focus),v=$('conname').value.trim().toLowerCase(),box=$('consug');
- const m=v&&!pick?Object.values(N()).filter(x=>(nameOf(x)+' '+x.label).toLowerCase().includes(v)&&canPick(n,x)).slice(0,5):[];
+ const m=v&&!pick?Object.values(N()).filter(x=>(nameOf(x)+' '+x.label).toLowerCase().includes(v)&&canPick(n,x,rel)).slice(0,5):[];
  box.innerHTML=m.map(x=>`<button data-pick="${esc(x.id)}">${esc(pathOf(x))}</button>`).join('');box.hidden=!m.length}
 function moveTo(x,home,lens){x.parent=home.id;delete x.lens;if(lens)x.lens=lens;const all=desc(x.id);all.forEach(id=>N()[id].el=N()[id].proj?'fire':home.el);mark(...all)}
+// Where a new or moved topic goes: inside n, or beside it. lensFor is the "Sort by" view it shows under.
+function homeFor(n,r){return r==='sibling'?N()[n.parent]:n}
+function lensFor(n,r){return r==='sibling'?n.lens:r==='project'?null:lensOf(n.id)}
+function newTopic(n,r,v){const above=r==='parent',home=homeFor(n,r),id='u'+Date.now().toString(36),proj=r==='project'||(above?!!n.proj:!!home.proj||(r==='sibling'&&!!n.proj));
+ const x=N()[id]={id,parent:above?n.parent:home.id,label:v,el:proj?'fire':above?n.el:home.el,note:'',f:{},links:[],by:'',talked:false};
+ if(proj)x.proj=true;
+ const l=above?n.lens:lensFor(n,r);if(l)x.lens=l;
+ if(above){n.parent=id;delete n.lens;mark(id,n.id)}else mark(id);
+ return x}
+const askMove=(x,home)=>confirm(`Move “${x.label}” and everything inside it into “${nameOf(home)}”?`);
 function connect(n){const v=$('conname').value.trim();if(!v)return $('conname').focus();
- let x=pick&&N()[pick];const home=rel==='sibling'?N()[n.parent]:n,lens=rel==='sibling'?n.lens:rel==='project'?null:lensOf(n.id);
+ let x=pick&&N()[pick];
  if(rel==='related'){
-  if(!x){const m=Object.values(N()).filter(t=>t.label.toLowerCase()===v.toLowerCase()&&canPick(n,t));if(m.length===1)x=m[0]}
-  if(!x){$('conhint').textContent='Pick an existing topic from the list. To make a new one, add it as a Child or Sibling first.';return $('conname').focus()}
+  if(!x){const m=Object.values(N()).filter(t=>t.label.toLowerCase()===v.toLowerCase()&&canPick(n,t,rel));if(m.length===1)x=m[0]}
+  if(!x){$('conhint').textContent='Pick an existing topic from the list. To make a new one, use + Add by the map.';return $('conname').focus()}
   n.links.push(x.id);if(!x.links.includes(n.id))x.links.push(n.id);mark(n.id,x.id)}
- else if(x){
-  const [what,into]=rel==='parent'?[n,x]:[x,home];
-  if(!confirm(`Move “${what.label}” and everything inside it into “${nameOf(into)}”?`))return;
-  moveTo(what,into,rel==='parent'?lensOf(into.id):lens)}
- else{
-  const id='u'+Date.now().toString(36),proj=rel==='project'||(rel==='parent'?!!n.proj:!!home.proj||(rel==='sibling'&&!!n.proj));
-  x=N()[id]={id,parent:rel==='parent'?n.parent:home.id,label:v,el:proj?'fire':rel==='parent'?n.el:home.el,note:'',f:{},links:[],by:'',talked:false};
-  if(proj)x.proj=true;
-  const l=rel==='parent'?n.lens:lens;if(l)x.lens=l;
-  if(rel==='parent'){n.parent=id;delete n.lens;mark(id,n.id)}else mark(id)}
+ else if(x){if(!askMove(n,x))return;moveTo(n,x,lensOf(x.id))}
+ else x=newTopic(n,'parent',v);
  const said=RELS[rel];render();
  $('conhint').innerHTML=`${said} added: <button data-go="${esc(x.id)}">${esc(nameOf(x))}</button>`;$('conname').focus({preventScroll:true})}
+// ---------- + Add: a new topic, project or neighbor for whatever the map is showing ----------
+const ADDS={child:'Inside this topic',sibling:'Beside it',project:'A project'};
+let addRel='child',addFor=null;
+function addRels(n){return n.id==='ether'?['child']:n.id==='fire'?['project']:FIXED.includes(n.id)?['child','project']:n.proj?['child','sibling']:['child','sibling','project']}
+// Names match when they differ only by capitals, spaces, punctuation or a final s.
+const norm=v=>v.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').replace(/s$/,'');
+function dups(v,home){const k=norm(v);if(k.length<2)return [];
+ const rank=x=>{const a=norm(x.label);return a===k?(x.parent===home.id?-1:0):a.startsWith(k)?1:2};
+ return Object.values(N()).filter(x=>!x.ref&&!FIXED.includes(x.id)&&norm(x.label).includes(k)).sort((a,b)=>rank(a)-rank(b)).slice(0,4)}
+const under=x=>x.lens?` (shows when sorted by ${x.lens})`:'';
+function addUi(){const n=nd(focus),box=$('addf');$('addBtn').hidden=!!n.virtual;if(n.virtual)box.hidden=true;
+ $('addBtn').setAttribute('aria-expanded',!box.hidden);if(box.hidden)return;
+ const rs=addRels(n);if(addFor!==focus||!rs.includes(addRel))addRel=fm&&rs.includes('project')?'project':rs[0];addFor=focus;
+ $('addrels').hidden=rs.length<2;$('addrels').innerHTML=rs.map(r=>`<button class="chip${r===addRel?' on':''}" data-addrel="${r}" aria-pressed="${r===addRel}">${ADDS[r]}</button>`).join('');
+ const home=homeFor(n,addRel),l=lensFor(n,addRel);
+ $('addhint').textContent=`Goes inside ${nameOf(home)}${addRel==='sibling'?`, beside ${nameOf(n)}`:''}.${l&&!home.proj?` Shows when ${nameOf(home)} is sorted by ${l}.`:''}${addRel==='project'?' A project is something you’re making. It shows in red.':''}`;
+ addDups()}
+function addDups(){const n=nd(focus),v=$('addname').value.trim(),home=homeFor(n,addRel),box=$('adddup'),isHere=x=>norm(x.label)===norm(v)&&x.parent===home.id;
+ const m=dups(v,home),here=m.some(isHere);
+ box.hidden=!m.length;$('addgo').textContent=here?'Add anyway':'Add';
+ box.innerHTML=m.length?`<p>${here?`${esc(nameOf(home))} already has this one:`:'Already on the map:'}</p>`+m.map(x=>`<div class="it"><span>${esc(pathOf(x)+under(x))}</span><button class="txt" data-go="${esc(x.id)}">Open it</button>${canPick(n,x,addRel)?`<button class="txt" data-addmove="${esc(x.id)}">Move it here</button>`:''}</div>`).join(''):''}
+function addShow(on){$('addf').hidden=!on;$('addmsg').textContent='';if(!on)$('addname').value='';addUi();(on?$('addname'):$('addBtn')).focus({preventScroll:true})}
+function addDone(x,said){$('addname').value='';render();$('addmsg').innerHTML=`${said}: <button data-go="${esc(x.id)}">${esc(nameOf(x))}</button>`;$('addname').focus({preventScroll:true})}
+function addGo(n){const v=$('addname').value.trim();if(!v)return $('addname').focus();addDone(newTopic(n,addRel,v),'Added')}
+function addMove(n,x){const home=homeFor(n,addRel);if(!x||!canPick(n,x,addRel)||!askMove(x,home))return;moveTo(x,home,lensFor(n,addRel));addDone(x,'Moved here')}
 function showFacet(k){facet=k;$('fack').value=k;const i=$('facv');i.value=nd(focus).f[k]||'';i.placeholder='e.g. '+FACETS.find(x=>x[0]===k)[2]}
 let helpStep=0,helpRes=null;
 const helpHome=()=>esc(helpRes==='fire'?HUB.air:HUB[helpRes]);
-function render(){fireIndex();crumbs();lensbar();draw();card()}
+function render(){fireIndex();crumbs();lensbar();draw();card();addUi()}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.delnote)delNote=null;const n=nd(focus);
  if(t.dataset.fdim!==undefined){fdim=t.dataset.fdim==='1';return render()}
@@ -510,6 +552,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.pin){const id=t.dataset.pin;n.pin=pinOf(n)===id?'':id;mark(n.id);wantOpen=id;return card()}
  if(t.dataset.delnote)return deleteNote(n,t.dataset.delnote);
  if(t.dataset.seen){pendSeen=+t.dataset.seen;if(me)S.seen={...S.seen,[me.id]:pendSeen};cache();schedule();return card()}
+ if(t.dataset.showtab)return showTab(t.dataset.showtab);
+ if(t.dataset.act==='addopen')return addShow($('addf').hidden);
+ if(t.dataset.act==='addclose')return addShow(false);
+ if(t.dataset.act==='addgo')return addGo(n);
+ if(t.dataset.addrel){addRel=t.dataset.addrel;addUi();return document.querySelector(`[data-addrel="${addRel}"]`).focus()}
+ if(t.dataset.addmove)return addMove(n,N()[t.dataset.addmove]);
  if(t.dataset.act==='connect')return connect(n);
  if(t.dataset.pick!==undefined){const x=N()[t.dataset.pick];if(x){pick=x.id;$('conname').value=nameOf(x);$('consug').hidden=true;$('conname').focus()}return}
  if(t.dataset.act==='facet'){const v=$('facv').value.trim();if(v)n.f[facet]=v;else delete n.f[facet];mark(n.id);const nx=FACETS.find(([k])=>!n.f[k]);if(v&&nx)facet=nx[0];return card()}
@@ -521,7 +569,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   const gid='u'+Date.now().toString(36);N()[gid]={id:gid,parent:n.id,label:v,el:n.el==='ether'&&n.id!=='ether'?'ether':n.el,note:'',f:{},links:[],by:'',talked:false};const l=lensOf(n.id);if(l)N()[gid].lens=l;
   ids.forEach(id=>{const c=N()[id];if(c){c.parent=gid;delete c.lens}});mark(gid,...ids);return render()}
  if(t.dataset.help){const v=t.dataset.help;if(v==='reset'){helpStep=0;helpRes=null}else if(v==='yes')helpRes=HELP[helpStep][1];else{helpStep++;if(helpStep>=HELP.length)helpRes='none'}return card()}
- if(t.dataset.go!==undefined){wantOpen=t.dataset.open||null;if(FIXED.includes(t.dataset.go)){helpStep=0;helpRes=null}return go(t.dataset.go,t.dataset.keep?true:undefined)}
+ if(t.dataset.go!==undefined){wantOpen=t.dataset.open||null;wantTab=t.dataset.tab||null;if(t.closest('#addf')){$('addf').hidden=true;$('addname').value='';$('addmsg').textContent=''}if(FIXED.includes(t.dataset.go)){helpStep=0;helpRes=null}return go(t.dataset.go,t.dataset.keep?true:undefined)}
  if(t.dataset.lens!==undefined){n.lensSel=t.dataset.lens;mark(n.id);return render()}
  if(t.dataset.unlink!==undefined){n.links=n.links.filter(x=>x!==t.dataset.unlink);const o=N()[t.dataset.unlink];if(o)o.links=o.links.filter(x=>x!==n.id);mark(n.id,t.dataset.unlink);return render()}
  if(t.dataset.act==='del'){if(!delArm){delArm=true;return card()}const gone=desc(n.id),p=n.parent;if(gone.some(id=>N()[id].themes)){N().ether.setup=true;mark('ether')}gone.forEach(id=>delete N()[id]);const touched=Object.values(N()).filter(x=>x.links.some(id=>gone.includes(id))).map(x=>x.id);Object.values(N()).forEach(x=>x.links=x.links.filter(id=>!gone.includes(id)));mark(...gone,...touched);return go(p)}});
@@ -530,12 +578,13 @@ document.addEventListener('input',e=>{const t=e.target,n=nd(focus);if(!n||n.virt
   const d={text:c.querySelector('textarea').value,title:c.querySelector('input').value},q=(drafts[k]||{}).q;if(q)d.q=q;if(!x||d.text!==x.text||d.title!==(x.title||''))draft(k,d);else draft(k,null);
   if(id==='new')c.lastElementChild.hidden=!d.text}
  else if(t.dataset.f){n[t.dataset.f]=t.value;mark(n.id)}
- else if(t.id==='conname'){pick=null;suggest()}});
+ else if(t.id==='conname'){pick=null;suggest()}
+ else if(t.id==='addname'){$('addmsg').textContent='';addDups()}});
 document.addEventListener('change',e=>{const t=e.target,n=nd(focus);if(!n||n.virtual)return;
  if(t.dataset.f==='label'){if(!t.value.trim()){t.value=n.label='Untitled';mark(n.id)}crumbs();draw()}
  if(t.id==='fack')showFacet(t.value);
  if(t.id==='conrel'){rel=t.value;pick=null;$('conhint').innerHTML=relHint(n);suggest()}});
-document.addEventListener('keydown',e=>{const K={conname:'connect',facv:'facet',newq:'q'}[e.target.id];if(K&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${K}]`).click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.closest('#addf'))return addShow(false);const K={addname:'addgo',conname:'connect',facv:'facet',newq:'q'}[e.target.id];if(K&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${K}]`).click()}});
 $('q').addEventListener('input',()=>{const v=$('q').value.trim().toLowerCase(),r=$('res');if(!v){r.hidden=true;return}
  const m=Object.values(N()).filter(n=>(nameOf(n)+' '+n.label).toLowerCase().includes(v)).slice(0,6);
  r.innerHTML=m.map(n=>`<button data-go="${esc(n.id)}">${esc(pathOf(n))}</button>`).join('')||'<button disabled>No match</button>';r.hidden=false});
