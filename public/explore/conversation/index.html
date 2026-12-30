@@ -53,7 +53,7 @@ details.people div{display:flex;gap:8px;flex-wrap:wrap}
 input,textarea,select{font:16px Figtree,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
 textarea{min-height:90px;resize:vertical}
 :focus-visible{outline:3px solid var(--air);outline-offset:2px}
-.results{position:absolute;z-index:5;left:0;right:0;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:4px;overflow:hidden}
+.results{position:absolute;z-index:5;left:0;right:0;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-top:4px;overflow:auto;max-height:min(70vh,560px)}
 .results button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;font:15px Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}
 .results button:hover{background:var(--bg)}
 .fig{position:relative;min-height:clamp(420px,calc(100vh - 440px),640px);margin-top:8px}
@@ -114,6 +114,7 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
 .conn{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px;align-items:baseline;margin:0 0 10px}.conn>span{font-size:13px;color:var(--mute)}.conn .links{margin:0}
 .gen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.gen .lk button{min-height:36px;padding:6px 10px}
 .sug small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}.sug.tall{max-height:420px;overflow:auto}
+.results .hit small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.results .hit span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.results mark{background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -129,7 +130,7 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
 </header>
 <main class="wrap">
   <section class="mapp" aria-label="Map">
-    <div class="search"><div class="row nowrap"><input id="q" placeholder="What’s on your mind?" aria-label="What’s on your mind? Find a topic or add a new one" autocomplete="off" enterkeyhint="done"><button class="btn" id="addBtn" data-act="capture">Add</button></div><div class="results" id="res" hidden></div></div>
+    <div class="search"><div class="row nowrap"><input id="q" placeholder="What’s on your mind?" aria-label="What’s on your mind? Find a topic or a note, or add something new" autocomplete="off" enterkeyhint="done"><button class="btn" id="addBtn" data-act="capture">Add</button></div><div class="results" id="res" hidden></div></div>
     <nav class="crumbs" id="crumbs"></nav>
     <div class="tools"><div class="lens" id="lens"></div></div>
     <div class="fig"><svg id="map" role="img" aria-label="Topic map"></svg></div>
@@ -418,7 +419,7 @@ function composer(tid,nid,x){const d=drafts[dkey(tid,nid)]||x||{},id=nid||'new',
  <textarea class="notes" data-nf="text" aria-label="Note" placeholder="${nid?'Write a note':'Write a note, or save just a question to answer later'}">${esc(d.text||'')}</textarea>
  <div class="row"><button class="btn" data-savenote="${esc(id)}">Save</button>${nid?'':`<button class="txt" data-act="prompts" aria-expanded="${promptOpen}">Need a question?</button>`}<button class="txt drop" data-dropnote="${esc(id)}"${nid||d.text||t?'':' hidden'}>${nid?'Cancel':'Discard'}</button></div></div>`}
 function entryHtml(n,e,open){const pin=pinOf(n),many=e.items.length>1,last=e.items[e.items.length-1],
- one=x=>`<div class="one">${many?`<p class="by">${esc(byline(x))}</p>`:''}${editing===x.id?composer(n.id,x.id,x):
+ one=x=>`<div class="one" data-one="${esc(x.id)}">${many?`<p class="by">${esc(byline(x))}</p>`:''}${editing===x.id?composer(n.id,x.id,x):
  `<p class="body">${esc(x.text)}</p><div class="row"><button class="txt" data-editnote="${esc(x.id)}">Edit</button><button class="txt" data-pin="${esc(x.id)}">${x.id===pin?'Unpin':'Pin to top'}</button><button class="txt" data-delnote="${esc(x.id)}">${delNote===x.id?'Tap again to delete':'Delete'}</button>${x.edited?`<span class="src">Edited ${esc(day(x.edited))}</span>`:''}</div>`}</div>`;
  return `<details class="nt" data-nid="${esc(e.id)}"${open?' open':''}><summary><b>${e.items.some(x=>x.id===pin)?'📌 ':''}${esc(e.head||titleOf(last))}</b><small${last?'':' class="open" style="--c:var(--everything)"'}>${last?(many?`${e.items.length} notes · `:'')+esc(byline(last)):'Open'}</small></summary>${e.items.map(one).join('')}${e.head?`<div class="row"><button class="txt" data-under="${esc(e.head)}">${last?'Add another under this':'Answer it'}</button>${last?'':`<button class="txt" data-delq="${esc(e.head)}">Remove</button>`}</div>`:''}</details>`}
 let promptOpen=false;
@@ -524,7 +525,7 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id)||n.id===UN,un=isUn(n),
  if(!panes[tab])tab='notes';
  cardFor=focus;
  $('card').innerHTML=top+`<div class="tabs" role="group" aria-label="Sections">${Object.keys(TABS).filter(k=>panes[k]).map(k=>`<button data-showtab="${k}" aria-pressed="${k===tab}">${TABS[k]}${count[k]?` (${count[k]})`:''}</button>`).join('')}</div>${Object.keys(TABS).map(k=>`<div class="pane" data-pane="${k}"${k===tab?'':' hidden'}>${panes[k]}</div>`).join('')}${un&&!fx?`<div class="home1"><b>Where does it go?</b>${mover('Where does it go?')}</div>`:''}<p class="note">Notes save when you tap Save. Everything else saves on its own. Both show up on the other phone within a few seconds.</p>`;
- if(jump){const g=entriesOf(n).find(e=>e.id===jump||e.items.some(x=>x.id===jump)),d=g&&[...document.querySelectorAll('.nt')].find(x=>x.dataset.nid===g.id);if(d)d.scrollIntoView({block:'nearest'})}}
+ if(jump){const g=entriesOf(n).find(e=>e.id===jump||e.items.some(x=>x.id===jump)),d=g&&[...document.querySelectorAll('.nt')].find(x=>x.dataset.nid===g.id);if(d)(g.items.length>1&&[...d.querySelectorAll('.one')].find(x=>x.dataset.one===jump)||d).scrollIntoView({block:'nearest'})}}
 // The card's two tabs. A topic opens on its notes.
 const TABS={notes:'Notes',details:'Details'};
 let tab='notes',wantTab=null;
@@ -785,10 +786,33 @@ function rank(name,k){const a=norm(name);if(!a)return 9;if(a===k)return 0;if(a.s
 function search(v,ok,max){const k=norm(v);if(!k)return [];
  return Object.values(N()).filter(x=>!x.ref&&!hid(x)&&ok(x)).map(x=>[x,Math.min(rank(nameOf(x),k),rank(x.label,k),...[...(x.aka||[]),...(ALIAS[x.label]||[])].map(a=>rank(a,k)+.5))]).filter(([,s])=>s<9).sort((a,b)=>a[1]-b[1]||a[0].label.length-b[0].label.length).slice(0,max)}
 const under=x=>x.lens?` (shows when sorted ${x.lens.replace(/^(By )?/,'by ')})`:'';
+// ---------- searching notes and questions ----------
+// Every word must start a word in the note, its heading or its topic's name, with at least one in the
+// writing itself. fold() keeps the text's length, so a match can be shown where it was found.
+const fold=t=>t.toLowerCase().replace(/[^\x00-\x7f]/g,c=>c==='’'?"'":c.normalize('NFD')[0]);
+const safe=t=>String(t||'').normalize('NFC').replace(/İ/g,'I');
+const wordsOf=v=>fold(safe(v)).split(/[^\p{L}\p{N}']+/u).map(w=>w.replace(/^'+|'+$/g,'')).filter(w=>w.length>1||/[^\x00-\u024f]/.test(w)).map(w=>w.length>3?w.replace(/'?s$/,''):w);
+// (No lookbehind here: iPhones before iOS 16.4 can't run it.)
+const wordRe=w=>new RegExp((/[^\x00-\u024f]/.test(w)?'':'(?:^|[^\\p{L}\\p{N}])')+'('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gu');
+function searchNotes(v){const ws=wordsOf(v).map(wordRe);if(!ws.length)return [];
+ const out=[],has=(t,w)=>{w.lastIndex=0;return w.test(t)};
+ for(const n of Object.values(N())){const topic=fold(safe(nameOf(n)));
+  for(const e of entriesOf(n)){const head=fold(safe(e.head)),hit=t=>ws.some(w=>has(t,w))&&ws.every(w=>has(t,w)||has(topic,w));
+   // A match in the heading is one result for the whole group.
+   if(e.head&&hit(head)){out.push({n,open:e.id,text:e.head,head:1,at:Math.max(0,...e.items.map(x=>x.at||0)),x:e.items[e.items.length-1],isOpen:!e.items.length});continue}
+   for(const x of e.items){const t=fold(safe(x.text));if(ws.some(w=>has(t,w))&&ws.every(w=>has(t,w)||has(head,w)||has(topic,w)))out.push({n,open:x.id,text:x.text,at:x.at||0,x})}}}
+ return out.sort((a,b)=>(b.head||0)-(a.head||0)||b.at-a.at)}
+// The part of the text around the first match, with the matches marked.
+function snippet(text,v){const t=safe(text).replace(/\s/g,' '),f=fold(t),m=[];wordsOf(v).map(wordRe).forEach(w=>{for(const x of f.matchAll(w)){const z=x.index+x[0].length;m.push([z-x[1].length,z])}});
+ m.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);let a=m.length&&m[0][0]>40?t.lastIndexOf(' ',m[0][0]-24)+1:0;if(m.length&&m[0][0]-a>60)a=m[0][0]-24;const z=Math.min(t.length,a+140);let h=a?'…':'',i=a;
+ for(const [x,y] of m){if(x<i||y>z)continue;h+=esc(t.slice(i,x))+`<mark>${esc(t.slice(x,y))}</mark>`;i=y}return h+esc(t.slice(i,z))+(z<t.length?'…':'')}
+let noteAll=false,enterOn='';
+const hitHtml=(x,v)=>`<button class="hit" data-go="${esc(x.n.id)}" data-open="${esc(x.open)}"><span>${snippet(x.text,v)}</span><small>${esc([nameOf(x.n),x.isOpen?'open question':x.x?byline(x.x):''].filter(Boolean).join(' · '))}</small></button>`;
 // ---------- "What's on your mind?": find a topic, or add one without choosing a place ----------
 function results(msg){const v=$('q').value.trim(),box=$('res'),n=nd(focus);if(!v){box.hidden=true;return}
- const m=search(v,x=>x.id!==UN,5),gs=findGenres(v,2).filter(x=>x[1]<4),q=esc(cut(v,60)),opt=(k,t)=>`<button class="new1" data-new="${k}">${t}</button>`;
- let h=(msg?`<p>${msg}</p>`:'')+m.map(([x])=>`<button data-go="${esc(x.id)}">${esc(pathOf(x)+under(x))}</button>`).join('')+gs.map(([x])=>`<button data-go="${esc('@g:'+norm(x.name))}">${esc(x.name)} (genre)</button>`).join('')+opt('any',`Add “${q}”, file it later`);
+ const hits=searchNotes(v);if(noteAll&&hits.length){box.innerHTML=`<p>In your notes (${hits.length})</p>`+hits.slice(0,100).map(x=>hitHtml(x,v)).join('')+(hits.length>100?'<p style="padding-bottom:10px">Showing the first 100. Add a word to narrow it.</p>':'');box.hidden=false;box.scrollTop=0;return}
+ const m=search(v,x=>x.id!==UN,hits.length?3:5),gs=findGenres(v,2).filter(x=>x[1]<4),q=esc(cut(v,60)),opt=(k,t)=>`<button class="new1" data-new="${k}">${t}</button>`;
+ let h=(msg?`<p>${msg}</p>`:'')+m.map(([x])=>`<button data-go="${esc(x.id)}">${esc(pathOf(x)+under(x))}</button>`).join('')+gs.map(([x])=>`<button data-go="${esc('@g:'+norm(x.name))}">${esc(x.name)} (genre)</button>`).join('')+(hits.length?`<p>In your notes</p>`+hits.slice(0,3).map(x=>hitHtml(x,v)).join('')+(hits.length>3?`<button data-act="allnotes"><b>Show all ${hits.length} notes</b></button>`:''):'')+opt('any',`Add “${q}”, file it later`);
  if(!n.virtual&&n.id!=='ether'&&!isUn(n)){const w=esc(nameOf(n));if(n.id!=='fire')h+=opt('in',`Add “${q}” inside ${w}`);if(isPlace(n)&&!['All','Genre'].includes(lensOf(n.id)))h+=opt('group',`Add “${q}” to the list: ${esc(lensOf(n.id))}`);if(!n.proj)h+=opt('project',n.id==='fire'?`Add “${q}” as a project`:`Add “${q}” inside ${w}, as something you’re making`)}
  box.innerHTML=h;box.hidden=false}
 function newTopic(home,v,proj,lens){const id='u'+Date.now().toString(36);proj=proj||!!home.proj;
@@ -799,7 +823,7 @@ function addNew(kind){const v=$('q').value.trim(),n=nd(focus);if(!v)return $('q'
  const x=kind==='any'?newTopic(N()[UN],v):newTopic(n,v,kind==='project',kind==='project'||(kind==='in'&&isPlace(n))?null:lensOf(n.id));if(kind==='group')x.grp=true;
  $('q').value='';go(x.id,kind==='any'?undefined:true);document.querySelector('[data-compose=new] textarea').focus()}
 // The Add button and Enter: add it, unless something already has that name. Then show it first.
-function capture(){const v=$('q').value.trim();if(!v)return $('q').focus();
+function capture(){const v=$('q').value.trim();if(!v)return $('q').focus();noteAll=false;
  if(search(v,x=>x.id!==UN,1).concat(findGenres(v,1)).some(([,s])=>s<1))return results('Already on the map. Open it, or add a new one:');addNew('any')}
 // ---------- moving a topic, and linking it to others ----------
 // A topic can't go inside itself, and only projects can live inside a project (or directly in Projects).
@@ -819,6 +843,7 @@ function render(){fireIndex();crumbs();lensbar();draw();card()}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.delnote)delNote=null;const n=nd(focus);
  if(t.dataset.act==='capture')return capture();
+ if(t.dataset.act==='allnotes'){noteAll=true;return results()}
  if(t.dataset.new)return addNew(t.dataset.new);
  if(t.dataset.fdim!==undefined){fdim=t.dataset.fdim==='1';return render()}
  if(t.dataset.only==='1')return fm?undefined:go(focus==='air'?'fire':focus,'fire');
@@ -870,8 +895,10 @@ document.addEventListener('change',e=>{const t=e.target,n=nd(focus);if(!n||n.vir
 document.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Escape'&&e.target.closest('.search'))return void($('res').hidden=true);
  // Enter picks the first suggestion when moving or linking.
  const S1={mvname:'mvsug',conname:'consug',gname:'gsug'}[e.target.id];if(S1&&e.key==='Enter'){e.preventDefault();if(!e.target.value.trim())return;const b=$(S1).querySelector('button');if(b&&!$(S1).hidden)b.click();return}
+ // Enter may have meant “search”: if notes match, show them first, and add on a second Enter.
+ if(e.target.id==='q'&&e.key==='Enter'){const v=e.target.value.trim();if(v&&enterOn!==v&&searchNotes(v).length){e.preventDefault();enterOn=v;noteAll=false;return results('Found in your notes. Open one, or press Enter again to add it as new:')}}
  const K={q:'capture',facv:'facet'}[e.target.id];if(K&&e.key==='Enter'){e.preventDefault();document.querySelector(`[data-act=${K}]`).click()}});
-$('q').addEventListener('input',()=>results());$('q').addEventListener('focus',()=>results());
+$('q').addEventListener('input',()=>{noteAll=false;enterOn='';results()});$('q').addEventListener('focus',()=>results());
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').hidden=true;else if(e.target.closest('[data-go]'))$('q').value=''},true);
 
 // ---------- export / import the whole map as JSON ----------
