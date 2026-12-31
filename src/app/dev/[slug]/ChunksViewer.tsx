@@ -67,12 +67,13 @@ function renderMarkdown(content: string): React.ReactNode {
   const nodes: React.ReactNode[] = []
   let listItems: React.ReactNode[] = []
   let ordered = false
+  let start = 1 // a list can continue after a code block, so keep the number it was written with
   let tableRows: string[][] = []
 
   function flushList() {
     if (!listItems.length) return
     nodes.push(ordered
-      ? <ol key={nodes.length} style={{ listStyle: 'decimal', paddingLeft: '1.25rem', margin: '4px 0 8px' }}>{listItems}</ol>
+      ? <ol key={nodes.length} start={start} style={{ listStyle: 'decimal', paddingLeft: '1.25rem', margin: '4px 0 8px' }}>{listItems}</ol>
       : <ul key={nodes.length} style={{ listStyle: 'disc', paddingLeft: '1.25rem', margin: '4px 0 8px' }}>{listItems}</ul>
     )
     listItems = []
@@ -107,6 +108,7 @@ function renderMarkdown(content: string): React.ReactNode {
     if (olMatch) {
       if (!ordered && listItems.length) flushList()
       ordered = true
+      if (!listItems.length) start = parseInt(olMatch[1], 10)
       listItems.push(<li key={listItems.length} style={{ fontSize: '0.875rem', marginBottom: 2 }}>{renderInline(olMatch[2])}</li>)
     } else if (nestedUlMatch) {
       // Nested bullet — append as indented sub-item under last list item
