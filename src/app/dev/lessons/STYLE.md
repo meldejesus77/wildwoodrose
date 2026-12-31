@@ -204,6 +204,10 @@ Diagram label rules:
 - Leave out terms the reader doesn't need yet (Lucene index).
 - Say whether a thing is data, a program or a machine.
 - End a session with what the reader would type to do it.
+- Explain every number shown. If two results look inconsistent, the reader will notice.
+- Say what is left out of a picture (copies, extra settings) when it matters later.
+- An example request must do what its label says.
+- Before publishing, have a reader who hasn't seen the drafting conversation review it (`/chunk-reviewer`), and put the answers in the chunk.
 - Plan where lessons are going in `src/lib/devPath.ts` before writing the next one.
 
 ---

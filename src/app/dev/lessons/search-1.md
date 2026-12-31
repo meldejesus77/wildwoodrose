@@ -30,8 +30,10 @@ source: "2.data-layer/elasticsearch/01-how-search-works.md"
 }
 ```
 
-- Document 42 is in both lists, so it contains both words.
 - This kind of map is called an **inverted index**.
+- By default, a document with either word is a match, so this search finds 5 documents.
+- Document 42 is in both lists, so it has both words and should come first. Chunk 3 explains the ranking.
+- Elasticsearch keeps the original documents too, so it can show an article once it has the ID.
 
 **Why is it called "inverted"?**
 
@@ -46,13 +48,12 @@ source: "2.data-layer/elasticsearch/01-how-search-works.md"
 
 - This happens when a document is saved, not when someone searches.
 - By default, a saved document can usually be found about one second later.
+- The words a user types go through the same analyzer, so "JavaScript" also finds "javascript".
 
 **What if a word isn't in the map?**
 
-- No searchable document contains it, so the search finds nothing for that word.
-- Elasticsearch doesn't go back and read every document to check.
-
-> **Is it like a cache?** No. A cache is filled when someone asks for something. The inverted index is filled when a document is saved, before anyone searches.
+- The search finds nothing for that word. Elasticsearch doesn't go back and read every document to check.
+- The word must match exactly: by default, "promise" doesn't find "promises". Session 3 fixes that.
 
 So far there is one map covering every document. The next question is: what happens when there are too many documents for one machine?
 
@@ -90,10 +91,10 @@ When a document is saved, the analyzer splits its text into lowercase words, and
 | ES index | A named collection of documents, like a table in a database. |
 
 - You choose the ES index's name. We'll call ours `articles`, because it holds the site's articles.
-- When people say "an Elasticsearch index", they mean the collection, not the map.
 
-**The pieces, from biggest to smallest**
+**The pieces**
 
+- **ES index:** the whole collection. It isn't inside one machine; its pieces can be spread over several.
 - **Node:** one running copy of Elasticsearch, usually one per machine.
 - **Shard:** one group of documents from an ES index. A node can hold several shards.
 - **Document:** one article, saved as a JSON object.
@@ -117,13 +118,12 @@ Node B (machine 2)
 
 **What happened to the one big map from Chunk 1?**
 
-- It was split too. There is no single map for all of `articles`.
-- Each shard has its own inverted index, covering only its own documents.
+- It was split too. Each shard has its own inverted index, covering only its own documents.
 - Together, the 3 small maps hold the same information as the big one.
 
 **How does Elasticsearch choose a shard for a document?**
 
-1. You save document 42 to `articles`: `PUT /articles/_doc/42`.
+1. You send article 42 to `articles` as JSON: `PUT /articles/_doc/42`. You can pick the ID, or let Elasticsearch create one.
 2. Elasticsearch does a calculation on the ID, called a *hash*. For 42, the answer is shard 0.
 3. The document is stored in shard 0.
 4. Its words are added to shard 0's map.
@@ -132,7 +132,9 @@ Node B (machine 2)
 
 > **Does a shard do anything, or is it just data?** A shard is data: documents plus their map. The Elasticsearch program on that node does the work. "The shard searches its map" is short for "the node searches that shard's map".
 
-> **How many shards are there?** You choose when you create the ES index, and the default is 1. Elasticsearch can also keep spare copies of each shard, called *replicas*, in case a machine fails.
+> **Who decides how many shards there are?** You do, when you create the ES index. The default is 1; we chose 3. Elasticsearch doesn't add more as the site grows. Changing the number later means copying the documents into a new ES index.
+
+> **What if a machine fails?** Elasticsearch can keep a copy of each shard on another node. These copies are called *replicas*. Our picture leaves them out.
 
 The articles are now in 3 groups with 3 separate maps. The next question is: how does one search find the best articles across all of them?
 
@@ -176,8 +178,8 @@ An ES index is a named collection of documents, such as `articles`. An inverted 
 
 - The search goes to one node, say Node A. For this search, Node A is the **coordinating node**.
 - Any node can do this job. It isn't a special machine.
-- Node A contacts every node that holds a shard of `articles`, including Node B on the other machine.
-- Shards of other ES indexes aren't involved.
+- Node A asks every shard of `articles`, including Shard 2 on the other machine.
+- If a shard has copies, only one copy is asked.
 
 **Phase 1, Query: find the winners**
 
@@ -192,11 +194,11 @@ Node A merges them, best first:  42, 87, 118, 203, 445
 ```
 
 - These are real scores from running this search on 5 short example titles.
-- By default, an article with either word matches. Document 42 has both words, and it comes first.
+- Document 42 has both words, and it comes first.
 
 **Phase 2, Fetch: get the articles**
 
-1. Node A asks the shards for the full text of only the top 10. Here there are just 5.
+1. Node A asks for the full text of only the top 10, from the shards that hold them. Here there are just 5.
 2. Node A sends them to the user.
 
 **Where do the scores come from?**
@@ -207,17 +209,19 @@ Elasticsearch scores each match with a formula called **BM25**. It asks three qu
 - **How rare is the word?** A rare word like "sharding" counts for more than "the".
 - **How long is the article?** A match in a short article counts for more than one in a long article.
 
-> **Is BM25 the only way?** No, it's the default. You can make a match in the title count for more, add your own rules such as "newer first", or search by meaning instead of exact words. Those come in later sessions.
+> **Why does 118 score higher than 445, when both only have "promises"?** By default, each shard judges how rare a word is using only its own documents. "promises" is in both of Shard 0's documents, so it looks common there. It's in one of Shard 2's two, so it looks rarer. With thousands of articles per shard, this usually evens out.
+
+> **Is BM25 the only way?** No, it's the default. You can make titles count for more, or search by meaning instead of exact words. Those come in later sessions.
 
 **What this looks like when you use it**
 
 | What you want | What you send |
 |------|------------|
-| Save article 42 | `PUT /articles/_doc/42` |
-| Search the articles | `GET /articles/_search` |
-| See the shards and their nodes | `GET /_cat/shards/articles?v` |
+| Search for two words | `GET /articles/_search?q=javascript promises` |
+| See the shards and their nodes, as a table | `GET /_cat/shards/articles?v` |
 
-- There is a dashboard too. It's a separate program called **Kibana**, where you can browse documents, list your ES indexes and try searches.
+- You can send these from your code, or type them into a dashboard.
+- The dashboard is a separate program called **Kibana**. There you can browse documents, list your ES indexes and try searches.
 
 You now have the whole picture: save, split, search, score, fetch. The next question is: how do you do it yourself?
 
@@ -228,7 +232,7 @@ You now have the whole picture: save, split, search, score, fetch. The next ques
 <details>
 <summary>Answer</summary>
 
-Full articles are large, and most of them would be thrown away. IDs and scores are tiny and are enough to work out the overall top 10. Then only those 10 articles are fetched in full.
+Full articles are large, and many of them could be thrown away. IDs and scores are tiny and are enough to work out the overall top 10. Then only those 10 articles are fetched in full.
 
 </details>
 
@@ -237,6 +241,6 @@ Full articles are large, and most of them would be thrown away. IDs and scores a
 <details>
 <summary>Answer</summary>
 
-Yes. Node A is the coordinating node for this search, so it contacts every node holding a shard of `articles`, including Node B. It collects the IDs and scores, merges them into one ranking, fetches the full winning articles and sends them to the user.
+Yes. Node A is the coordinating node for this search, so it asks every shard of `articles`, including Shard 2 on Node B. If a shard has copies, it asks one of them. It collects the IDs and scores, merges them into one ranking, fetches the full winning articles and sends them to the user.
 
 </details>
