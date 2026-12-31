@@ -166,8 +166,7 @@ Use a table when three or more meanings exist:
 |------|--------------------|
 | ... | ... |
 
-The search-1 lesson has three things called "index" — that table belongs in Chunk 2
-when the second meaning is introduced, not held until the end.
+In search-1, "index" gets its second meaning in Chunk 2, so the table opens that chunk.
 
 ---
 
@@ -181,6 +180,31 @@ Diagram label rules:
 - Edge labels describe the relationship or the data flowing, not the concept name
 - If a node appears twice in a flow (plays two roles), use distinct names: "Coord Node" and "Coord Node (merge)"
 - Avoid cycles in diagram data — use distinct node names for the same logical entity in different roles
+
+---
+
+**Pick the visual by what it shows:**
+
+| To show | Use |
+|---|---|
+| Data (a map, a document, a result) | A plain code block with the real data |
+| What sits inside what (node, shard, documents) | A tree in a code block |
+| Something moving through steps | A `diagram`, or a short trace in a code block |
+
+- An arrow diagram of data suggests a route: `index → Doc 42 → javascript` reads as if you reach a word through a document.
+- Use results from a real run where you can, and say so.
+
+---
+
+## 6a. Lessons From Mel's Read-Through (2026-12-31)
+
+- Introduce a named example before using it: say what `articles` is before writing `POST /articles`.
+- When a new chunk changes an earlier picture, say so directly ("What happened to the one big map?").
+- Settle an overloaded word at the start of the chunk that adds the second meaning, not at the end.
+- Leave out terms the reader doesn't need yet (Lucene index).
+- Say whether a thing is data, a program or a machine.
+- End a session with what the reader would type to do it.
+- Plan where lessons are going in `src/lib/devPath.ts` before writing the next one.
 
 ---
 

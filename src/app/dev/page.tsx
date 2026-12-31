@@ -36,7 +36,10 @@ export default async function DevPage() {
   return (
     <Stack p="xl" gap="xl">
       <DbPrewarm />
-      <Title order={2}>Dev Learning</Title>
+      <Group justify="space-between">
+        <Title order={2}>Dev Learning</Title>
+        <Button component={Link} href="/dev/progress" variant="default" size="sm">Progress</Button>
+      </Group>
       <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
         {lessons.map((lesson) => {
           const status = statusMap.get(lesson.slug) ?? 'not-started'

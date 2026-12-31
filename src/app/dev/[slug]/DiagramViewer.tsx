@@ -1,10 +1,12 @@
 'use client'
 
-const NODE_W = 130
 const NODE_H = 36
-const LAYER_GAP = 170
 const NODE_GAP = 64
 const MARGIN = 20
+
+// Boxes and the gaps between them grow to fit their text, so no label ends up behind a box.
+const nodeWidth = (names: string[]) => Math.max(90, ...names.map((n) => n.length * 7 + 24))
+const labelWidth = (label = '') => label.length * 5.5 + 8
 
 type Edge = { from: string; to: string; label?: string }
 type Pos = { x: number; y: number }
@@ -17,7 +19,7 @@ function parseEdges(src: string): Edge[] {
   })
 }
 
-function layoutNodes(edges: Edge[]): { positions: Map<string, Pos>; width: number; height: number } {
+function layoutNodes(edges: Edge[]): { positions: Map<string, Pos>; nodeW: number; width: number; height: number } {
   const inDegree = new Map<string, number>()
   const adj = new Map<string, string[]>()
   const order: string[] = []
@@ -50,6 +52,9 @@ function layoutNodes(edges: Edge[]): { positions: Map<string, Pos>; width: numbe
     }
   }
 
+  const nodeW = nodeWidth(order)
+  const layerGap = nodeW + Math.max(48, ...edges.map((e) => labelWidth(e.label) + 24))
+
   // Group by layer, preserving first-seen order
   const byLayer = new Map<number, string[]>()
   for (const n of order) {
@@ -67,29 +72,30 @@ function layoutNodes(edges: Edge[]): { positions: Map<string, Pos>; width: numbe
     const offsetY = (maxLayerH - layerH) / 2
     nodes.forEach((n, i) => {
       positions.set(n, {
-        x: MARGIN + l * LAYER_GAP,
+        x: MARGIN + l * layerGap,
         y: MARGIN + offsetY + i * NODE_GAP,
       })
     })
   }
 
   const numLayers = Math.max(...Array.from(layer.values())) + 1
-  const width = MARGIN + (numLayers - 1) * LAYER_GAP + NODE_W + MARGIN
+  const width = MARGIN + (numLayers - 1) * layerGap + nodeW + MARGIN
   const height = maxLayerH + MARGIN * 2
 
-  return { positions, width, height }
+  return { positions, nodeW, width, height }
 }
 
 export default function DiagramViewer({ src }: { src: string }) {
   const edges = parseEdges(src)
   if (!edges.length) return null
-  const { positions, width, height } = layoutNodes(edges)
+  const { positions, nodeW, width, height } = layoutNodes(edges)
 
   return (
+    <div style={{ overflowX: 'auto', margin: '12px 0' }}>
     <svg
       width={width}
       height={height}
-      style={{ display: 'block', margin: '12px 0', maxWidth: '100%' }}
+      style={{ display: 'block' }}
       viewBox={`0 0 ${width} ${height}`}
     >
       <defs>
@@ -102,7 +108,7 @@ export default function DiagramViewer({ src }: { src: string }) {
         const from = positions.get(edge.from)
         const to = positions.get(edge.to)
         if (!from || !to) return null
-        const x1 = from.x + NODE_W
+        const x1 = from.x + nodeW
         const y1 = from.y + NODE_H / 2
         const x2 = to.x - 1
         const y2 = to.y + NODE_H / 2
@@ -119,7 +125,7 @@ export default function DiagramViewer({ src }: { src: string }) {
             {edge.label && (() => {
               const lx = cx
               const ly = (y1 + y2) / 2 - 10
-              const labelW = edge.label.length * 5.5 + 8
+              const labelW = labelWidth(edge.label)
               return (
                 <g>
                   <rect
@@ -151,14 +157,14 @@ export default function DiagramViewer({ src }: { src: string }) {
         <g key={label}>
           <rect
             x={pos.x} y={pos.y}
-            width={NODE_W} height={NODE_H}
+            width={nodeW} height={NODE_H}
             rx={6}
             fill="#e7f5ff"
             stroke="#74c0fc"
             strokeWidth={1.5}
           />
           <text
-            x={pos.x + NODE_W / 2}
+            x={pos.x + nodeW / 2}
             y={pos.y + NODE_H / 2 + 4}
             textAnchor="middle"
             fontSize={12}
@@ -170,5 +176,6 @@ export default function DiagramViewer({ src }: { src: string }) {
         </g>
       ))}
     </svg>
+    </div>
   )
 }

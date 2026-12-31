@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { Badge, Group, Stack, Text, Title } from '@mantine/core'
 import { requireDevOwner } from '@/lib/devAccess'
 import prisma from '@/lib/prisma'
+import { latestAnswers } from '@/lib/devVerdict'
 import { getLesson } from '@/lib/lessons'
 import { createSession } from '../_actions/createSession'
 import LessonInteractive from './LessonInteractive'
@@ -25,7 +26,7 @@ export default async function LessonPage({ params }: Props) {
 
   const sessionId = await createSession(slug)
 
-  const [existingAnswers, existingNotes] = await Promise.all([
+  const [allAnswers, existingNotes] = await Promise.all([
     prisma.lessonAnswer.findMany({
       where: { sessionId },
       orderBy: { questionIndex: 'asc' },
@@ -36,6 +37,7 @@ export default async function LessonPage({ params }: Props) {
     }),
   ])
 
+  const existingAnswers = latestAnswers(allAnswers)
   const answeredCount = existingAnswers.length
 
   return (

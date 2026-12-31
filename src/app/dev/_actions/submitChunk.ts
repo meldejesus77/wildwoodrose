@@ -4,6 +4,7 @@ import { askClaude, describeClaudeError } from '@/lib/claude'
 import { requireDevOwner } from '@/lib/devAccess'
 import { DAILY_LIMIT_MESSAGE, MAX_TEXT_LENGTH, TOO_LONG_MESSAGE, overDailyLimit } from '@/lib/devLimits'
 import { getLesson } from '@/lib/lessons'
+import { withVerdict } from '@/lib/devVerdict'
 import prisma from '@/lib/prisma'
 
 type Params = {
@@ -11,6 +12,7 @@ type Params = {
   chunkIndex: number
   answers: { questionIndex: number; userAnswer: string }[]
   noteText: string | null
+  retry?: boolean // answering again: the earlier answer is kept, and the newest one counts
 }
 
 type Result = {
@@ -40,7 +42,7 @@ export async function submitChunk(params: Params): Promise<Result> {
   const chunk = lesson.chunks.find((c) => c.index === chunkIndex)
   if (!chunk) return notSaved('Chunk not found.')
 
-  const alreadyAnswered = new Set(lessonSession.answers.map((a) => a.questionIndex))
+  const alreadyAnswered = new Set(params.retry ? [] : lessonSession.answers.map((a) => a.questionIndex))
   const toReview: { questionIndex: number; questionText: string; userAnswer: string }[] = []
   for (const a of answers) {
     const question = chunk.questions.find((q) => q.globalIndex === a.questionIndex)
@@ -65,7 +67,8 @@ export async function submitChunk(params: Params): Promise<Result> {
   let error: string | null = null
 
   const system = `You are a study tutor reviewing a student's completed lesson section.
-For each quiz answer: confirm what they got right, briefly clarify any gaps. 2–4 sentences per answer.
+For each quiz answer: give a verdict, confirm what they got right, briefly clarify any gaps. 2–4 sentences per answer.
+Verdict: "Got it" if the main idea is right, even in different words; "Partly" if an important piece is missing or wrong; "Not yet" otherwise.
 For the note: if there is one, answer or respond to it in 2–4 sentences. If there is no note, return null.
 Respond ONLY with valid JSON — no markdown fences, no explanation.
 
@@ -82,7 +85,7 @@ NOTE FROM STUDENT (about Chunk ${chunkIndex}): ${note ?? 'none'}
 
 Respond with this exact JSON shape:
 {
-  "answers": [{ "index": <question index>, "feedback": "..." }],
+  "answers": [{ "index": <question index>, "verdict": "Got it" | "Partly" | "Not yet", "feedback": "..." }],
   "noteResponse": "..." or null
 }`
 
@@ -90,10 +93,10 @@ Respond with this exact JSON shape:
     const raw = await askClaude(system, userMessage, 1500)
     const cleaned = raw.replace(/^```(?:json)?\n?/m, '').replace(/\n?```$/m, '').trim()
     const parsed = JSON.parse(cleaned) as {
-      answers?: { index: number; feedback: string }[]
+      answers?: { index: number; verdict?: string; feedback: string }[]
       noteResponse?: string | null
     }
-    for (const a of parsed.answers ?? []) feedback[a.index] = a.feedback
+    for (const a of parsed.answers ?? []) feedback[a.index] = withVerdict(a.verdict, a.feedback)
     noteResponse = note ? parsed.noteResponse ?? null : null
   } catch (err) {
     // Still save the student's work below; feedback can be requested again later

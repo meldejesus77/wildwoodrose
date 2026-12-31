@@ -1,20 +1,19 @@
 'use client'
 
 import React from 'react'
-import { Accordion, Text } from '@mantine/core'
+import { Text } from '@mantine/core'
 import DiagramViewer from './DiagramViewer'
 
-type Chunk = { index: number; title: string; content: string }
-type Props = { chunks: Chunk[] }
-type Segment = { type: 'text'; content: string } | { type: 'diagram'; src: string }
+type Segment = { type: 'text'; content: string } | { type: 'diagram'; src: string } | { type: 'code'; src: string }
 
 function splitSegments(content: string): Segment[] {
-  const parts = content.split(/(```diagram\n[\s\S]*?\n```)/g)
+  const parts = content.split(/(```\w*\n[\s\S]*?\n```)/g)
   return parts.flatMap((part): Segment[] => {
     if (part.startsWith('```diagram\n')) {
       const src = part.replace(/^```diagram\n/, '').replace(/\n```$/, '')
       return [{ type: 'diagram', src }]
     }
+    if (part.startsWith('```')) return [{ type: 'code', src: part.replace(/^```\w*\n/, '').replace(/\n```$/, '') }]
     const trimmed = part.trim()
     return trimmed ? [{ type: 'text', content: trimmed }] : []
   })
@@ -73,8 +72,8 @@ function renderMarkdown(content: string): React.ReactNode {
   function flushList() {
     if (!listItems.length) return
     nodes.push(ordered
-      ? <ol key={nodes.length} style={{ paddingLeft: '1.25rem', margin: '4px 0 8px' }}>{listItems}</ol>
-      : <ul key={nodes.length} style={{ paddingLeft: '1.25rem', margin: '4px 0 8px' }}>{listItems}</ul>
+      ? <ol key={nodes.length} style={{ listStyle: 'decimal', paddingLeft: '1.25rem', margin: '4px 0 8px' }}>{listItems}</ol>
+      : <ul key={nodes.length} style={{ listStyle: 'disc', paddingLeft: '1.25rem', margin: '4px 0 8px' }}>{listItems}</ul>
     )
     listItems = []
   }
@@ -142,32 +141,17 @@ function renderMarkdown(content: string): React.ReactNode {
 export function ChunkContent({ content }: { content: string }) {
   return (
     <>
-      {splitSegments(content).map((seg, j) =>
-        seg.type === 'diagram'
-          ? <DiagramViewer key={j} src={seg.src} />
-          : <div key={j}>{renderMarkdown(seg.content)}</div>
-      )}
+      {splitSegments(content).map((seg, j) => {
+        if (seg.type === 'diagram') return <DiagramViewer key={j} src={seg.src} />
+        if (seg.type === 'code') {
+          return (
+            <pre key={j} style={{ fontSize: '0.8rem', lineHeight: 1.5, background: '#f1f3f5', color: '#212529', padding: 12, borderRadius: 6, overflowX: 'auto', margin: '4px 0' }}>
+              {seg.src}
+            </pre>
+          )
+        }
+        return <div key={j}>{renderMarkdown(seg.content)}</div>
+      })}
     </>
-  )
-}
-
-export default function ChunksViewer({ chunks }: Props) {
-  return (
-    <Accordion multiple defaultValue={chunks.map((_, i) => String(i))}>
-      {chunks.map((chunk, i) => (
-        <Accordion.Item key={i} value={String(i)}>
-          <Accordion.Control>
-            <Text fw={500}>Chunk {chunk.index} — {chunk.title}</Text>
-          </Accordion.Control>
-          <Accordion.Panel>
-            {splitSegments(chunk.content).map((seg, j) =>
-              seg.type === 'diagram'
-                ? <DiagramViewer key={j} src={seg.src} />
-                : <div key={j}>{renderMarkdown(seg.content)}</div>
-            )}
-          </Accordion.Panel>
-        </Accordion.Item>
-      ))}
-    </Accordion>
   )
 }

@@ -6,214 +6,237 @@ chunks: 3
 source: "2.data-layer/elasticsearch/01-how-search-works.md"
 ---
 
-## Chunk 1 — The Core Problem: Finding Words Fast
+## Chunk 1 — Finding Words Fast
 
-1. We have 10,000 documents.
-2. A user searches these documents for 2 keywords: "javascript" and "promises".
-3. There are two ways to find the matching documents:
+1. A website has 10,000 articles.
+2. Each article is saved as one **document**, with its own ID number.
+3. A user searches for 2 words: "javascript" and "promises".
+4. There are two ways to find the matching documents:
 
-**Option A: Scan all 10,000 documents for those 2 words.**
+**Option A: Read all 10,000 documents, looking for those 2 words.**
 
-- This is inefficient: every search reads all 10,000 documents.
-- The work grows with the collection: 10M documents means 10M scans.
+- This is slow: every search reads every document.
+- It gets worse as the site grows: 10 million documents means 10 million reads.
 
-**Option B: Keep a map of keywords → documents, then query the map.**
+**Option B: Keep a map of words → documents, and look up the 2 words.**
 
-- This is efficient: we look up only the 2 keywords, no matter how many documents exist.
-- Each keyword points to the list of documents that contain it.
+- This is fast: a search looks up 2 words instead of reading 10,000 documents.
+- Each word points to the IDs of the documents that contain it.
+
+```
+{
+  "javascript": [42, 87, 203],
+  "promises":   [42, 118, 445]
+}
+```
+
+- Document 42 is in both lists, so it contains both words.
 - This kind of map is called an **inverted index**.
 
 **Why is it called "inverted"?**
 
-- A typical store lists each document with the words it contains.
-- An inverted index is the reverse: it lists each word with the documents that contain it.
+- A normal store goes from a document to its words: `42 → "JavaScript promises explained"`.
+- An inverted index goes the other way, from a word to its documents: `"javascript" → [42, 87, 203]`.
 
-```diagram
-Inverted Index → javascript: [Doc 42, Doc 87, Doc 203]
-Inverted Index → promises: [Doc 42, Doc 118, Doc 445]
-Search: javascript AND promises → Doc 42
-```
+**How does a word get into the map?**
 
-Doc 42 is the match because it is the only document in both lists.
+1. You save a document.
+2. An *analyzer* splits its text into words and makes them lowercase.
+3. Each word is added to the map, pointing to that document's ID.
 
-**What builds the map?**
+- This happens when a document is saved, not when someone searches.
+- By default, a saved document can usually be found about one second later.
 
-1. Every time a document is saved, it passes through an *analyzer*.
-2. The analyzer splits the text into words, called tokens, and lowercases them.
-3. Each token is added to the map, pointing back to that document.
+**What if a word isn't in the map?**
 
-- This happens every time a document is saved, not when someone searches.
-- By default, a saved document usually becomes searchable about one second later.
-- Filler words like "the" stay in the map unless you configure the analyzer to remove them.
+- No searchable document contains it, so the search finds nothing for that word.
+- Elasticsearch doesn't go back and read every document to check.
 
-**What if a word is missing from the map?**
+> **Is it like a cache?** No. A cache is filled when someone asks for something. The inverted index is filled when a document is saved, before anyone searches.
 
-- A missing word means no searchable document contains it.
-- The search returns zero results — there is no fallback scan.
-- Fallback scanning would defeat the purpose of the map.
-
-> **Is it like a cache?** A cache is lazy — populated on first miss. The inverted index is eager — words are added when a document is saved, not when someone searches for them.
-
-One map on one machine works for 10,000 documents. The next question is: what happens when there are too many documents for one machine?
+So far there is one map covering every document. The next question is: what happens when there are too many documents for one machine?
 
 ### Quiz
 
-**Q1.** You have 10,000 articles. What are the two approaches to finding which ones contain "javascript promises", and what is the key cost difference?
+**Q1.** You have 10,000 articles. What are the two ways to find the ones containing "javascript" and "promises", and why is one of them faster?
 
 <details>
 <summary>Answer</summary>
 
-Option A: scan every document — O(n), gets slower as the corpus grows. Option B: look up each word in an inverted index — O(1) lookups regardless of corpus size. The inverted index trades write-time cost (building the map) for constant-time reads at search time.
+Option A reads every document on every search, so it slows down as the site grows. Option B looks the 2 words up in an inverted index, a map from each word to the IDs of the documents that contain it. Option B is faster because the reading was already done when the documents were saved.
 
 </details>
 
-**Q2.** What builds the inverted index, and when does it get updated?
+**Q2.** How does a word get into the inverted index, and when does that happen?
 
 <details>
 <summary>Answer</summary>
 
-The analyzer prepares the words. Every time a document is saved, the analyzer splits its text into tokens, and each token is added to the map pointing back to that document. By default, the document usually becomes searchable about one second later.
+When a document is saved, the analyzer splits its text into lowercase words, and each word is added to the map pointing to that document's ID. It happens on save, not on search. By default the document can usually be found about one second later.
 
 </details>
 
-## Chunk 2 — How Elasticsearch Organizes Data
+## Chunk 2 — Splitting the Work Across Machines
 
-1. One map on one machine works for 10,000 documents.
-2. At 10 million documents, the data can outgrow one machine.
-3. Elasticsearch solves this by splitting the data across many machines.
-4. The split has three parts: documents, indexes and shards.
+1. The site grows from 10,000 articles to 10 million.
+2. One machine may not be able to hold them all, or search them quickly.
+3. The fix is to split the articles into groups and put the groups on different machines.
 
-**Document: one item you save and search.**
-
-- A document is a single JSON object: `{ "title": "...", "body": "...", "author": "..." }`.
-
-**ES index: a named collection of documents.**
-
-- An ES index is similar to a database table.
-- You save to an ES index by name: `POST /articles/_doc`.
-- An ES index is divided into pieces called shards.
-
-**Shard: one piece of an ES index.**
-
-- Each shard stores some of the documents.
-- Each shard has its own inverted index, covering only its own documents.
-- Shards are spread across machines, called **nodes**.
-- One node can hold several shards.
-
-**How does a document reach its shard?**
-
-1. You save a document to the ES index `articles`.
-2. Elasticsearch hashes the document's ID.
-3. The hash picks one primary shard.
-4. That shard stores the document and adds its words to its own inverted index.
-
-- The same ID always gives the same hash, so Elasticsearch can find the document again without a lookup table.
-
-```diagram
-User Write → ES Index: POST
-ES Index → Shard 1: docs 42, 87
-ES Index → Shard 2: docs 118, 203
-ES Index → Shard 3: doc 445
-Shard 1 → Inverted Index A
-Shard 2 → Inverted Index B
-Shard 3 → Inverted Index C
-```
-
-**The word "index" now has three meanings:**
+**First, the word "index" has two meanings.**
 
 | Term | What it is |
 |------|------------|
-| Inverted index | The map of words → documents. It lives inside each shard. |
-| ES index | A named collection of documents, divided into shards. |
-| Lucene index | The storage format of one shard. Each shard is a Lucene index. |
+| Inverted index | The map of words → document IDs from Chunk 1. |
+| ES index | A named collection of documents, like a table in a database. |
 
-> **Which one do people mean?** "Elasticsearch index" almost always means the ES index. "Inverted index" always means the map.
+- You choose the ES index's name. We'll call ours `articles`, because it holds the site's articles.
+- When people say "an Elasticsearch index", they mean the collection, not the map.
 
-The documents are now spread across shards. The next question is: how does one search find the best matches across all of them?
+**The pieces, from biggest to smallest**
 
-### Quiz
+- **Node:** one running copy of Elasticsearch, usually one per machine.
+- **Shard:** one group of documents from an ES index. A node can hold several shards.
+- **Document:** one article, saved as a JSON object.
 
-**Q3.** A document is written to an Elasticsearch index named `articles`. Walk through where it ends up physically.
+Here is `articles` split into 3 shards, on 2 nodes:
 
-<details>
-<summary>Answer</summary>
+```
+Node A (machine 1)
+├── Shard 0 of "articles"
+│   ├── documents: 42, 445
+│   └── its own map: { "javascript": [42], "promises": [42, 445] }
+└── Shard 1 of "articles"
+    ├── documents: 203
+    └── its own map: { "javascript": [203] }
 
-Elasticsearch hashes the document's ID, and the hash picks one primary shard of `articles`. That shard lives on one of the nodes. It stores the document and adds the document's words to its own inverted index.
-
-</details>
-
-**Q4.** The word "index" has three meanings in this lesson. Name all three.
-
-<details>
-<summary>Answer</summary>
-
-1. **Inverted index** — the word → document IDs map. The core data structure of full-text search.
-2. **ES index** — a named collection of documents, divided into shards.
-3. **Lucene index** — the storage format of one shard. Each shard is a Lucene index.
-
-</details>
-
-## Chunk 3 — Query Execution and Relevance Scoring
-
-1. Our documents are spread across 3 shards.
-2. A user searches for "javascript" and "promises" and wants the 10 best matches.
-3. Any shard could hold a match, so every shard must be searched.
-4. There are two ways to collect the results:
-
-**Option A: Every shard sends back its best matches as full documents.**
-
-- This is inefficient: most of the documents sent are thrown away.
-- With 3 shards sending 10 documents each, 30 full documents are sent and only 10 are shown.
-
-**Option B: Every shard sends back only IDs and scores, then we fetch the winners.**
-
-- This is efficient: only the final 10 documents are sent in full.
-- An ID and a score are tiny compared with a full document.
-- This approach is called **query then fetch**.
-
-**Phase 1 — Query: find the winners**
-
-1. One node receives the search. It is called the **coordinating node**.
-2. The coordinating node sends the search to every shard.
-3. Each shard looks up the words in its own inverted index.
-4. Each shard scores its matching documents.
-5. Each shard returns the IDs and scores of its own top 10.
-
-**Phase 2 — Fetch: get the full documents**
-
-1. The coordinating node merges the shards' results into one ranking.
-2. The coordinating node fetches the full documents for only the final top 10.
-3. The user receives those 10 documents.
-
-```diagram
-User Query → Coord Node
-Coord Node → Shard 1: query phase
-Coord Node → Shard 2: query phase
-Coord Node → Shard 3: query phase
-Shard 1 → Coord Node (merge): top IDs + scores
-Shard 2 → Coord Node (merge): top IDs + scores
-Shard 3 → Coord Node (merge): top IDs + scores
-Coord Node (merge) → User: merged results
+Node B (machine 2)
+└── Shard 2 of "articles"
+    ├── documents: 87, 118
+    └── its own map: { "javascript": [87], "promises": [118] }
 ```
 
-**How does a shard score its matches?**
+**What happened to the one big map from Chunk 1?**
 
-- Each shard uses a formula called **BM25**.
-- **Term frequency:** a document scores higher when the search word appears in it often.
-- **Inverse document frequency:** a rare word counts more than a common one. "sharding" counts a lot; "the" counts for almost nothing.
-- **Length normalization:** a long document gets less credit for each match, so a 50,000-word article can't win on size alone.
+- It was split too. There is no single map for all of `articles`.
+- Each shard has its own inverted index, covering only its own documents.
+- Together, the 3 small maps hold the same information as the big one.
 
-> **Is BM25 machine learning?** No. BM25 is a fixed formula: rare words in short documents are strong signals.
+**How does Elasticsearch choose a shard for a document?**
 
-That completes the path of a search: the words are looked up in each shard's map, the matches are scored, and only the best documents are fetched.
+1. You save document 42 to `articles`: `PUT /articles/_doc/42`.
+2. Elasticsearch does a calculation on the ID, called a *hash*. For 42, the answer is shard 0.
+3. The document is stored in shard 0.
+4. Its words are added to shard 0's map.
+
+- The choice looks random, but the same ID always gives the same shard. That's how Elasticsearch finds document 42 again later.
+
+> **Does a shard do anything, or is it just data?** A shard is data: documents plus their map. The Elasticsearch program on that node does the work. "The shard searches its map" is short for "the node searches that shard's map".
+
+> **How many shards are there?** You choose when you create the ES index, and the default is 1. Elasticsearch can also keep spare copies of each shard, called *replicas*, in case a machine fails.
+
+The articles are now in 3 groups with 3 separate maps. The next question is: how does one search find the best articles across all of them?
 
 ### Quiz
 
-**Q5.** Why does Elasticsearch use a two-phase query instead of returning full documents from each shard in one round?
+**Q3.** You save a new article to the ES index `articles`. What happens to it, step by step?
 
 <details>
 <summary>Answer</summary>
 
-Fetching full document bodies is expensive. Phase 1 uses only IDs and scores to find the overall top 10. Phase 2 fetches full documents for only those 10. Without the split, every shard would send its best matches as full documents, and most of them would be thrown away.
+Elasticsearch hashes the document's ID, and the result picks one shard of `articles`. That shard sits on one of the nodes. The document is stored in that shard, and its words are added to that shard's own inverted index.
+
+</details>
+
+**Q4.** What is the difference between an ES index and an inverted index, and how many inverted indexes does `articles` have?
+
+<details>
+<summary>Answer</summary>
+
+An ES index is a named collection of documents, such as `articles`. An inverted index is a map of words to document IDs. `articles` has 3 inverted indexes, because it has 3 shards and each shard has its own. (Strictly, each text field in a shard has its own map too, but one per shard is the right picture for now.)
+
+</details>
+
+## Chunk 3 — How One Search Runs
+
+1. `articles` is split into 3 shards on 2 nodes.
+2. A user searches for "javascript promises" and wants the 10 best articles.
+3. Any shard could hold a good match, so all 3 must be searched.
+4. There are two ways to collect the results:
+
+**Option A: Every shard sends back its 10 best articles in full.**
+
+- This is wasteful: up to 30 full articles are sent, and 20 are thrown away.
+
+**Option B: Every shard sends back only IDs and scores. Then we fetch the 10 winners.**
+
+- This is efficient: an ID and a score are tiny, and only 10 full articles are sent.
+- This is called **query then fetch**.
+
+**Who is in charge?**
+
+- The search goes to one node, say Node A. For this search, Node A is the **coordinating node**.
+- Any node can do this job. It isn't a special machine.
+- Node A contacts every node that holds a shard of `articles`, including Node B on the other machine.
+- Shards of other ES indexes aren't involved.
+
+**Phase 1, Query: find the winners**
+
+```
+Node A asks all 3 shards: "javascript promises?"
+
+Shard 0 (Node A) → 42: 0.98,  445: 0.17
+Shard 1 (Node A) → 203: 0.29
+Shard 2 (Node B) → 87: 0.84,  118: 0.59
+
+Node A merges them, best first:  42, 87, 118, 203, 445
+```
+
+- These are real scores from running this search on 5 short example titles.
+- By default, an article with either word matches. Document 42 has both words, and it comes first.
+
+**Phase 2, Fetch: get the articles**
+
+1. Node A asks the shards for the full text of only the top 10. Here there are just 5.
+2. Node A sends them to the user.
+
+**Where do the scores come from?**
+
+Elasticsearch scores each match with a formula called **BM25**. It asks three questions:
+
+- **How often is the word in this article?** More often scores higher.
+- **How rare is the word?** A rare word like "sharding" counts for more than "the".
+- **How long is the article?** A match in a short article counts for more than one in a long article.
+
+> **Is BM25 the only way?** No, it's the default. You can make a match in the title count for more, add your own rules such as "newer first", or search by meaning instead of exact words. Those come in later sessions.
+
+**What this looks like when you use it**
+
+| What you want | What you send |
+|------|------------|
+| Save article 42 | `PUT /articles/_doc/42` |
+| Search the articles | `GET /articles/_search` |
+| See the shards and their nodes | `GET /_cat/shards/articles?v` |
+
+- There is a dashboard too. It's a separate program called **Kibana**, where you can browse documents, list your ES indexes and try searches.
+
+You now have the whole picture: save, split, search, score, fetch. The next question is: how do you do it yourself?
+
+### Quiz
+
+**Q5.** Why do shards send back IDs and scores first, instead of full articles?
+
+<details>
+<summary>Answer</summary>
+
+Full articles are large, and most of them would be thrown away. IDs and scores are tiny and are enough to work out the overall top 10. Then only those 10 articles are fetched in full.
+
+</details>
+
+**Q6.** Your search arrives at Node A, but Shard 2 is on Node B. Is Shard 2 searched? Explain what Node A does.
+
+<details>
+<summary>Answer</summary>
+
+Yes. Node A is the coordinating node for this search, so it contacts every node holding a shard of `articles`, including Node B. It collects the IDs and scores, merges them into one ranking, fetches the full winning articles and sends them to the user.
 
 </details>

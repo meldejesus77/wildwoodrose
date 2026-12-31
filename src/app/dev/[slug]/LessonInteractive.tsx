@@ -1,7 +1,5 @@
 'use client'
 
-console.log('[LessonInteractive] module initialized')
-
 import { useState } from 'react'
 import { Stack, Divider, Button, Group } from '@mantine/core'
 import ChunkInteractive from './ChunkInteractive'
@@ -37,8 +35,6 @@ export default function LessonInteractive({
   sessionId: initialSessionId,
   initialAnsweredCount,
 }: Props) {
-  console.log('[LessonInteractive] render', chunks.length, 'chunks')
-
   const [sessionId, setSessionId] = useState(initialSessionId)
   const [answeredCount, setAnsweredCount] = useState(initialAnsweredCount)
   const [restartKey, setRestartKey] = useState(0)
@@ -48,6 +44,7 @@ export default function LessonInteractive({
   const totalQuestions = chunks.reduce((n, c) => n + c.questions.length, 0)
 
   async function handleRestart() {
+    if (!window.confirm('Start this lesson over? Your answers so far stay on the Progress page.')) return
     setRestarting(true)
     try {
       const newId = await restartSession(sessionId)
@@ -82,7 +79,7 @@ export default function LessonInteractive({
       />
 
       <Group justify="space-between">
-        <Button variant="subtle" color="gray" size="sm" loading={restarting} onClick={handleRestart}>
+        <Button variant="default" size="sm" loading={restarting} onClick={handleRestart}>
           Restart lesson
         </Button>
         <CompleteButton sessionId={sessionId} totalQuestions={totalQuestions} answeredCount={answeredCount} />

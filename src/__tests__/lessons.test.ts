@@ -9,7 +9,7 @@ describe('getLesson quiz parsing', () => {
   })
 
   it('finds only the real questions, numbered in order', () => {
-    expect(chunks.map((c) => c.questions.length)).toEqual([2, 2, 1])
-    expect(questions.map((q) => q.globalIndex)).toEqual([0, 1, 2, 3, 4])
+    expect(chunks.map((c) => c.questions.length)).toEqual([2, 2, 2])
+    expect(questions.map((q) => q.globalIndex)).toEqual([0, 1, 2, 3, 4, 5])
   })
 })

@@ -23,6 +23,8 @@ export async function getFeedback(sessionId: string, questionIndex: number): Pro
 
   const system = `You are a study tutor reviewing a student's quiz answer.
 Confirm what they got right and briefly clarify any gaps, in 2–4 plain sentences.
+Start your reply with exactly one of: "Got it." if the main idea is right, even in different words;
+"Partly." if an important piece is missing or wrong; "Not yet." otherwise.
 
 --- LESSON MATERIAL ---
 ${getLesson(answer.session.slug).raw}`

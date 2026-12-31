@@ -106,3 +106,15 @@ describe('feedback', () => {
     expect(db.lessonAnswer.update).toHaveBeenCalledWith({ where: { id: 'a1' }, data: { claudeResponse: 'Nice' } })
   })
 })
+
+describe('answering a question again', () => {
+  it('is refused by accident, but saved as a new answer when asked for', async () => {
+    db.lessonSession.findUnique.mockResolvedValue({ id: 's1', userId: 'u1', slug: 'search-1', answers: [{ questionIndex: 0 }] })
+    ask.mockResolvedValue('{"answers":[{"index":0,"verdict":"Got it","feedback":"Nice."}],"noteResponse":null}')
+    expect((await chunk1()).saved).toBe(false)
+    expect(db.lessonAnswer.createMany).not.toHaveBeenCalled()
+    const result = await chunk1({ retry: true })
+    expect(result.answers).toEqual([{ questionIndex: 0, feedback: 'Got it. Nice.' }])
+    expect(db.lessonAnswer.createMany).toHaveBeenCalledTimes(1)
+  })
+})
