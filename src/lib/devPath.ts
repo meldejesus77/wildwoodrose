@@ -14,7 +14,7 @@ export const SEARCH_PATH: { title: string; goal: string; sessions: PathSession[]
     {
       title: 'Use it yourself',
       outcome: 'You have Elasticsearch running on your Mac, and you’ve searched your own documents.',
-      planned: ['Start Elasticsearch and open its dashboard', 'Save documents and search them', 'See your shards, maps and scores'],
+      slug: 'search-2',
     },
     {
       title: 'Make the results better',

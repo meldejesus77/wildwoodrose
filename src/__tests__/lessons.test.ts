@@ -13,3 +13,8 @@ describe('getLesson quiz parsing', () => {
     expect(questions.map((q) => q.globalIndex)).toEqual([0, 1, 2, 3, 4, 5])
   })
 })
+
+it('numbers chunks onward from one session to the next', () => {
+  expect(getLesson('search-1').chunks.map((c) => c.index)).toEqual([1, 2, 3])
+  expect(getLesson('search-2').chunks.map((c) => [c.index, c.questions.length])).toEqual([[4, 2], [5, 2], [6, 2]])
+})

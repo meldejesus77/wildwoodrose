@@ -217,7 +217,7 @@ Elasticsearch scores each match with a formula called **BM25**. It asks three qu
 
 | What you want | What you send |
 |------|------------|
-| Search for two words | `GET /articles/_search?q=javascript promises` |
+| Search for two words | `GET /articles/_search?q=javascript+promises` |
 | See the shards and their nodes, as a table | `GET /_cat/shards/articles?v` |
 
 - You can send these from your code, or type them into a dashboard.
