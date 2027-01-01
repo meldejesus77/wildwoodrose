@@ -158,7 +158,7 @@ INFO.air[1]=INFO.air[1].flatMap((q,i)=>[q,INFO.fire[1][i]]);
 INFO.earth[1]=INFO.earth[1].flatMap((q,i)=>[q,INFO.water[1][i]]);
 const WHEEL={fire:x=>`What could you make from, or around, ${x}?`,water:x=>`How do you feel about ${x}, and who shares it with you?`,air:x=>`What have you read, seen or heard that feeds ${x}?`,earth:x=>`What does ${x} need from your practical life: time, space, money?`,ether:x=>`Why does ${x} matter to you at all?`};
 const FACETS=[['core','What it is','a painting, a habit, a person'],['mat','Made of','oil, words, film'],['theme','Theme','loneliness, change'],['place','Where','France, our kitchen'],['time','When','1870s, this year']];
-const LENSSRC={All:'',Movements:'from genre lists','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'common kinds, plus your own',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
+const LENSSRC={All:'',Movements:'a group in one time and place','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'common kinds, plus your own',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
 const HELP=[['Do we relate to it as a “you”?','earth'],['Are we making it?','fire'],['Are we maintaining or managing it?','earth'],['Are we studying or taking it in?','air'],['Is it about meaning, or why?','ether']];
 const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> If it seems to belong in two places, pick one and link it to the other.','<b>Lenses are questions, not places.</b> You can ask how you feel about anything, and what it needs from you, wherever it lives.','<b>In general goes on the topic; one in particular gets its own.</b> What friendship means to you is a note on Friends. One friend, by name, is a topic inside it. You can ask the same questions of both.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A project lives under its subject.</b> Start it from the subject’s card: your Dylan song goes under Music › Bob Dylan, and shows there in red.','<b>Make a new category only when three topics need it.</b>'];
 
@@ -329,8 +329,8 @@ const starter=n=>/^s\d+$/.test(n.id);
 const isGT=n=>{if(n.proj||n.ref)return false;const p=N()[n.parent];if(!isPlace(p))return false;const k=kindOf(p),g=GEN.find(g=>norm(g[0])===norm(n.label));
  return n.lens==='Genre'?starter(n)||!!g:!n.lens&&!/[fb]/.test(k)&&!!g&&g[1].includes(k)&&kidsAll(n.id).length>0};
 const hid=n=>isGT(n)&&!started(n)&&!Object.keys(n.f||{}).length&&!(n.aka||[]).length;
-// Inside a place, a group (a movement, a country) sorts works; anything else is a work.
-const isGroup=n=>starter(n)||!!n.grp||isGT(n)||!!(n.lens&&n.lens!=='Genre'&&kidsAll(n.id).length);
+// Inside a place, a group (a movement, a country) sorts works; anything else, projects included, is a work.
+const isGroup=n=>!n.proj&&(starter(n)||!!n.grp||isGT(n)||!!(n.lens&&n.lens!=='Genre'&&kidsAll(n.id).length));
 const worksIn=id=>kidsAll(id).filter(n=>!n.ref).flatMap(n=>isGroup(n)?worksIn(n.id):[n]);
 function placeOf(n){if(isGroup(n))return null;let p=N()[n.parent];while(p&&!isPlace(p)){if(!isGroup(p))return null;p=N()[p.parent]}return p||null}
 const homeOf=n=>{const p=N()[n.parent];return p&&hid(p)?N()[p.parent]:p};
@@ -342,7 +342,7 @@ function placeRing(id,lens){const all=byName(worksIn(id));if(lens==='All')return
   kidsAll(id).filter(n=>isGT(n)&&!hid(n)).forEach(n=>{const k=norm(n.label);if(!m.has(k))m.set(k,0)});
   return byName([...m].map(([k,c])=>({...tagPage('@g:'+k),count:c}))).concat(tail)}
  return sorted(id,lens).concat(tail)}
-const sorted=(id,lens)=>kidsAll(id).filter(n=>n.lens===lens||(!n.lens&&isGroup(n)));
+const sorted=(id,lens)=>kidsAll(id).filter(n=>n.lens===lens||(!n.lens&&isGroup(n)&&!isGT(n)));
 // Facet values are split at commas, so “Rome, Netherlands, Spain” is found under each of the three.
 const parts=v=>String(v||'').split(/[,;]/).map(x=>x.trim().replace(/^(then|and|or) /i,'')).filter(x=>norm(x));
 // A page that lists everything with one label. Nothing about it is saved; it is worked out when opened.
@@ -458,13 +458,13 @@ function newsHtml(){const a=news();if(!a.length)return `<div class="new"><h3>Wha
   return `<button class="it" data-go="${esc(e.id)}"${e.kind==='note'?` data-open="${esc(e.note)}"`:e.kind==='question'?` data-open="${esc('h:'+hkey(e.q))}"`:''}><span><b>${esc(nameOf(t))}</b><small>${esc(e.who)} · ${esc(day(e.at))}</small></span><i>${e.kind==='question'?'Question: ':e.kind==='note'?'Note: ':''}${esc(what)}</i></button>`};
  return `<div class="new"><h3>What’s new (${a.length})</h3>${a.slice(0,6).map(it).join('')}${a.length>6?`<details><summary>Show ${a.length-6} more</summary>${a.slice(6).map(it).join('')}</details>`:''}<button class="txt" data-seen="${a[0].at}">Mark all as seen</button></div>`}
 const cut=(s,m)=>s.length>m?s.slice(0,Math.max(1,m-1)).trimEnd()+'…':s;
-function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return [cut(a||s,m),b?cut(b,m):'']}
+function wrap2(s,m){const w=s.split(' ');let a='',b='';for(const x of w){if(!b&&(a+' '+x).trim().length<=m)a=(a+' '+x).trim();else b=(b+' '+x).trim()}return a?[cut(a,m),b?cut(b,m):'']:[cut(s,Math.max(m,14)),'']}
 const svg=$('map');
 function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
  const f=nd(focus),kids=ring(focus),k=kids.length,cx=W/2,hub=focus==='ether',cy=hub?H/2:H/2-9,col=n=>fm&&!FIXED.includes(n.id)?'fire':isUn(n)&&!n.proj?UN:n.el,cnt=n=>n.virtual?n.count??n.items.length:!fm&&isPlace(n)?worksIn(n.id).length:fm?kidsAll(n.id).filter(c=>PS.has(c.id)).length:kidsAll(n.id).length+(n.id==='air'?kidsAll('fire').filter(c=>c.proj).length:0);
  // Leave room for the top circle and for the bottom circle plus its label (cy sits 9px high to share it).
  const size=R=>k?Math.max(16,Math.min(36,R*Math.sin(Math.PI/Math.max(k,4))*.5)):0,R0=Math.min(W/2-54,H/2-(hub?66:48));
- const R=Math.max(90,hub?R0:Math.min(R0,H/2-size(R0)-18)),cr=Math.max(34,Math.min(60,R*.36)),nr=size(R),ry=hub?Math.max(R,Math.min(H/2-66,R*1.5)):R; // on tall, narrow screens Ether's view stretches upward
+ const R=Math.max(90,hub?R0:Math.min(R0,H/2-size(R0)-18)),cr=Math.max(34,Math.min(60,R*.36)),nr=size(R),ry=hub?Math.max(R,Math.min(H/2-66,R*1.5)):k>8?Math.max(R,Math.min(H/2-nr-32,R*1.5)):R; // on tall, narrow screens Ether and crowded rings stretch upward
  const room=k>2?2*R*Math.sin(Math.PI/k)*.95:160,mc=Math.max(7,Math.floor(Math.min(room,W<520?110:160)/7.2));
  let s=`<ellipse class="orbit" cx="${cx}" cy="${cy}" rx="${R}" ry="${ry}"/>`;
  const pts=kids.map((n,i)=>{const a=hub?[-Math.PI/2,Math.PI/2][i]:-Math.PI/2+i*2*Math.PI/k;return [n,cx+R*Math.cos(a),cy+ry*Math.sin(a)]});
@@ -474,16 +474,19 @@ function draw(){const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
   s+=`<g class="node" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(nameOf(n))}"><title>${esc(nameOf(n))}</title>${started(n)?`<circle class="done" cx="${x}" cy="${y}" r="${r+5}"/>`:''}<circle class="b" cx="${x}" cy="${y}" r="${r}" style="fill:var(--${col(n)})${fm&&!n.proj&&!fx?';opacity:.62':''}"/>`;
   if(fx)s+=glyph(HUBG[n.id]||n.el,x,y,r*.42);else if(n.proj&&!ch)s+=glyph('fire',x,y,r*.38);else if(ch)s+=`<text x="${x}" y="${y+5}" text-anchor="middle" style="font:700 13px Figtree,sans-serif;fill:#fff">${ch}</text>`;
   s+=`<text class="lbl" x="${x}" y="${up?y-r-8:y+r+18}" text-anchor="middle">${esc(cut(nameOf(n),fx?18:m)+(n.ref?' \u2197':''))}</text></g>`};
- pts.forEach(([n,x,y])=>node(n,x,y,FIXED.includes(n.id)?nr*1.18:nr,mc));
+ // On a crowded ring a label may run as wide as its own row allows: clear of circles and of labels beside it.
+ const wide=i=>{const [,x,y]=pts[i],top=y+nr+6,bot=y+nr+22;let half=Math.min(x,W-x)-2;const clear=(px,py,r)=>{if(py+r>top&&py-r<bot)half=Math.min(half,Math.abs(px-x)-r-3)};
+  clear(cx,cy,cr);pts.forEach(([,px,py],j)=>{if(j===i)return;clear(px,py,nr);if(Math.abs(py-y)<17)half=Math.min(half,Math.abs(px-x)/2-3)});return Math.max(mc,Math.min(18,Math.floor(half*2/7.2)))};
+ pts.forEach(([n,x,y],i)=>node(n,x,y,FIXED.includes(n.id)?nr*1.18:nr,hub?mc:wide(i)));
  if(focus==='ether'){const ex=kidsAll('ether').filter(n=>!FIXED.includes(n.id)&&n.id!==UN),sides=[ex.filter((_,i)=>i%2===0),ex.filter((_,i)=>i%2===1)],er=Math.max(14,Math.min(20,R*.11)),em=W<520?10:16;
   sides.forEach((list,side)=>list.forEach((n,i)=>{const m=list.length,nar=W<520,t=m===1?.8:nar?.66+.42*i/(m-1):.6+.4*i/(m-1);node(n,cx+(side?1:-1)*R*t,cy,er,em,nar&&m>1&&i%2===0)}));
   if(unsorted().length)node(N()[UN],W-38,30,18,10)} // off to the side: it isn't a part of the map
  const fx=FIXED.includes(f.id),lines=wrap2(nameOf(f),Math.floor(cr*1.7/7.5));
  s+=`<g>${started(f)?`<circle class="done" cx="${cx}" cy="${cy}" r="${cr+5}"/>`:''}<circle cx="${cx}" cy="${cy}" r="${cr}" style="fill:var(--${col(f)})"/>`;
  if(fx)s+=glyph(HUBG[f.id]||f.el,cx,cy-cr*(lines[1]?.5:.22),cr*(lines[1]?.22:.3));
- const ty=fx?cy+cr*(lines[1]?.2:.42):cy+(lines[1]?-2:5);
- s+=`<text x="${cx}" y="${ty}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[0])}</text>`;
- if(lines[1])s+=`<text x="${cx}" y="${ty+(fx?15:17)}" text-anchor="middle" style="font:700 14px Figtree,sans-serif;fill:#fff">${esc(lines[1])}</text>`;
+ const ty=fx?cy+cr*(lines[1]?.2:.42):cy+(lines[1]?-2:5),fs=Math.max(10,Math.min(14,cr*1.85/(Math.max(lines[0].length,lines[1].length)*.56))).toFixed(1);
+ s+=`<text x="${cx}" y="${ty}" text-anchor="middle" style="font:700 ${fs}px Figtree,sans-serif;fill:#fff">${esc(lines[0])}</text>`;
+ if(lines[1])s+=`<text x="${cx}" y="${ty+(fx?15:17)}" text-anchor="middle" style="font:700 ${fs}px Figtree,sans-serif;fill:#fff">${esc(lines[1])}</text>`;
  s+='</g>';
  if(!k)s+=`<text class="lbl" x="${cx}" y="${cy+cr+34}" text-anchor="middle">Nothing inside yet.</text>`;
  svg.innerHTML=s}
@@ -772,7 +775,38 @@ Film:{__proto__:null,
 'German Expressionism':['Silent films from the 1920s where warped sets and hard shadows show fear from the inside. Film noir later borrowed the shadows.','The Cabinet of Dr. Caligari, Nosferatu'],
 'Italian Neorealism':['Poor and working people just after the war, filmed in real streets, often with people who weren’t actors. The opposite of a studio set.','Bicycle Thieves; Rome, Open City'],
 'French New Wave':['Young directors around 1960 breaking the rules with handheld cameras, real streets and sudden cuts. It wants you to notice the filmmaking.','Breathless, The 400 Blows'],
-'New Hollywood':['American directors of the late 1960s and 70s making darker, more personal films inside the studio system. The French New Wave was one of its models.','Bonnie and Clyde, Taxi Driver']}};
+'New Hollywood':['American directors of the late 1960s and 70s making darker, more personal films inside the studio system. The French New Wave was one of its models.','Bonnie and Clyde, Taxi Driver']},
+Photography:{__proto__:null,
+Pictorialism:['Photographs made to look like paintings: soft focus, careful printing, a mood. Straight photography was the answer to it.','Edward Steichen’s The Pond—Moonlight, Gertrude Käsebier’s mothers and children'],
+'Straight photography':['Sharp and plain, letting the camera do what only a camera can. No imitating paintings.','Paul Strand’s Wall Street, Edward Weston’s Pepper No. 30'],
+'New Vision':['The camera as a new way of seeing the modern city: steep angles, close-ups, odd crops. Straight photography is calmer.','László Moholy-Nagy’s view down from the Berlin Radio Tower, Alexander Rodchenko’s stairs'],
+'Humanist photography':['Ordinary people, seen with warmth, mostly in France around the Second World War. Much of it is street photography with a kind eye.','Robert Doisneau’s The Kiss by the Hôtel de Ville, Willy Ronis’s Paris'],
+'New Topographics':['Parking lots, tract houses and warehouses, shown without drama. The opposite of a grand Ansel Adams landscape.','Robert Adams’s Colorado suburbs, Lewis Baltz’s industrial parks'],
+'Düsseldorf School':['Cool, exact and often very large pictures by students of Bernd and Hilla Becher, who photographed water towers as if collecting them.','Andreas Gursky’s 99 Cent, Thomas Struth’s museum pictures']},
+Architecture:{__proto__:null,
+Classical:['Greek and Roman building: columns, symmetry, clear proportions. Much that came later copies it or argues with it.','the Parthenon, the Pantheon in Rome'],
+Gothic:['Height and light: pointed arches, thin walls and huge stained-glass windows, held up from outside by buttresses.','Chartres Cathedral, Notre-Dame de Paris'],
+Renaissance:['Goes back to Greek and Roman order after the Gothic: round arches, domes, balance you can feel.','the dome of Florence Cathedral, Palladio’s Villa Rotonda'],
+Baroque:['Takes Renaissance parts and sets them moving: curves, gold, sudden light. Made to overwhelm.','Saint Peter’s Square, the Palace of Versailles'],
+Neoclassical:['A return to plain Greek and Roman forms after Baroque excess. Many banks, museums and capitols look like this.','the White House, the Panthéon in Paris'],
+'Art Nouveau':['Curving lines taken from plants, around 1900. Art Deco, which came next, is straighter and sleeker.','Gaudí’s Casa Batlló, the old Paris Métro entrances'],
+'Art Deco':['Sleek, geometric glamour from the 1920s and 30s. It likes decoration; Modernism mostly doesn’t.','the Chrysler Building, Miami Beach’s hotels'],
+Modernism:['Use comes first: glass, steel, open rooms, little or no ornament.','Le Corbusier’s Villa Savoye, the Seagram Building'],
+Brutalism:['Modernism in heavy, bare concrete, with nothing hidden. People tend to love it or hate it.','Boston City Hall, London’s National Theatre'],
+Postmodernism:['Brings back color, ornament and jokes about the past, after Modernism’s plainness.','Michael Graves’s Portland Building, Philip Johnson’s 550 Madison Avenue']},
+Music:{__proto__:null,
+Baroque:['Several melodies woven together over a steady bass, often with harpsichord. The Classical era is lighter and clearer.','Bach’s Brandenburg Concertos, Vivaldi’s The Four Seasons'],
+'Classical era':['Clear tunes and balanced phrases, from about 1750 to 1820. “Classical” as a genre covers all of these centuries; this is one stretch of them.','Mozart’s Eine kleine Nachtmusik, Haydn’s Surprise Symphony'],
+Romantic:['Bigger orchestras and bigger feelings, through the 1800s. The Classical era’s balance gives way to intensity.','Chopin’s Nocturnes, Tchaikovsky’s Swan Lake'],
+Impressionism:['Color and mood more than a clear tune or a firm key. It took its name from the painters.','Debussy’s Clair de lune, Ravel’s Daphnis et Chloé'],
+Bebop:['Jazz turned fast and intricate in the 1940s, for listening to. The swing before it was for dancing.','Charlie Parker, Dizzy Gillespie'],
+'British Invasion':['British bands who took American blues and rock and roll back to America in the mid-1960s.','The Beatles, The Rolling Stones'],
+Minimalism:['Small patterns repeated and changed very slowly, from the 1960s on, so you notice each shift.','Steve Reich’s Music for 18 Musicians, Philip Glass’s Glassworks'],
+Punk:['Short, loud and simple, from the mid-1970s: anyone can start a band. A push back against polished rock.','Ramones, The Clash']}};
+// Where and when, for the movements added to saved maps (see upgradeV3).
+const MVS={Photography:[['Pictorialism','Europe, United States','1880s–1910s'],['Straight photography','United States','1910s–1940s'],['New Vision','Germany, Russia','1920s–1930s'],['Humanist photography','France','1930s–1960s'],['New Topographics','United States','1970s'],['Düsseldorf School','Germany','1970s on']],
+Architecture:[['Classical','Greece, Rome','about 600 BC–400s AD'],['Gothic','France, then Europe','1100s–1500s'],['Renaissance','Italy, then Europe','1400s–1500s'],['Baroque','Rome, then Europe','1600s–1700s'],['Neoclassical','Europe, United States','1700s–1800s'],['Art Nouveau','Europe','1890s–1910s'],['Art Deco','France, United States','1920s–1930s'],['Modernism','Europe, then everywhere','1900s–1960s'],['Brutalism','Britain, then everywhere','1950s–1970s'],['Postmodernism','United States, Europe','1970s–1990s']],
+Music:[['Baroque','Europe','1600s–1750'],['Classical era','Vienna, then Europe','1750–1820'],['Romantic','Europe','1800s'],['Impressionism','France','1890s–1920s'],['Bebop','New York','1940s'],['British Invasion','Britain, United States','1960s'],['Minimalism','United States','1960s on'],['Punk','New York, London','1970s']]};
 function movOf(n){for(let p=N()[n.parent];p;p=N()[p.parent]){const m=p.el==='air'&&MOV[p.label];if(m)return m[n.label]||null}return null}
 // Genres: name, where it is used (f film and TV, b books, m music, p photography, t theater, d dance,
 // y poetry), how it differs from its neighbors, examples, other names.
@@ -1026,6 +1060,11 @@ function upgradeV3(){
  const ch=[],A=()=>Object.values(N()),T=(id,parent,label,o={})=>{if(!N()[id]){N()[id]=Object.assign({id,parent,label,el:N()[parent].el,note:'',f:{},links:[],by:'',talked:false},o);ch.push(id)}return id};
  const link=(a,b)=>{if(!N()[a]||!N()[b])return;if(!N()[a].links.includes(b)){N()[a].links.push(b);ch.push(a)}if(!N()[b].links.includes(a)){N()[b].links.push(a);ch.push(b)}};
  ch.push(...mergeParts());
+ // Movements for three more art forms, once each. The mark on the subject keeps deleted ones deleted.
+ for(const a in MVS){const p=A().find(n=>n.el==='air'&&n.label===a&&!n.ref&&!n.proj);if(!p||p.mvs)continue;
+  p.mvs=1;ch.push(p.id);p.lenses=[...new Set([...(p.lenses||[]),'Movements'])];if(!p.lensSel)p.lensSel=isPlace(p)?'All':p.lenses[0];
+  const have=new Set(kidsAll(p.id).map(n=>norm(n.label)));
+  MVS[a].forEach(([l,place,time],i)=>{if(!have.has(norm(l)))T(`mv-${a.toLowerCase()}-${i+1}`,p.id,l,{lens:'Movements',grp:true,f:{core:a==='Music'?'music movement':a==='Architecture'?'architecture movement':'photography movement',place,time}})})}
  // 1. Old Fire topics become projects under the Air subject they linked to.
  const old=desc('fire').slice(1).map(id=>N()[id]).filter(n=>n&&!n.proj);
  const hadKids=new Set(old.filter(n=>kidsAll(n.id).length).map(n=>n.id));
