@@ -501,6 +501,7 @@ function card(){const n=nd(focus),fx=FIXED.includes(n.id)||n.id===UN,un=isUn(n),
   const oh=openHeads(),it=([x,e])=>`<button class="it" data-go="${esc(x.id)}" data-open="${esc(e.id)}"><span><b>${esc(e.head)}</b><small>${esc(cut(nameOf(x),24))}</small></span></button>`;
   if(oh.length)h+=`<div class="new"><h3>Open questions (${oh.length})</h3>${oh.slice(0,4).map(it).join('')}${oh.length>4?`<details><summary>Show ${oh.length-4} more</summary>${oh.slice(4).map(it).join('')}</details>`:''}</div>`}
  if(DEF[n.label]&&!fx)h+=`<p class="def">${esc(DEF[n.label])}</p>`;
+ const mv=movOf(n);if(mv)h+=`<p class="def">${esc(mv[0])}</p><p class="def">For example: ${esc(mv[1])}.</p>`;
  if(n.id===UN)h+='<p class="def">New entries wait here until you file them. There’s no rush.</p>';
  const top=h;h='';
  if(n.id==='ether'){h+=`<h3>Where does it go?</h3><div class="helper">${helpRes==='none'?`<p>No clear home yet. Note it on Meaning and decide together.</p><div class="row"><button class="chip" data-help="reset">Start over</button></div>`:helpRes?`<p>Put it in <b style="color:var(--${helpRes})">${helpHome()}</b>${helpRes==='fire'?', as a project under its subject':''}.</p><div class="row"><button class="chip" data-go="${helpRes==='fire'?'air':helpRes}">Open ${helpHome()}</button><button class="chip" data-help="reset">Start over</button></div>`:`<p>${esc(HELP[helpStep][0])}</p><div class="row"><button class="chip" data-help="yes">Yes</button><button class="chip" data-help="no">No</button>${helpStep?'<button class="chip" data-help="reset">Start over</button>':''}</div>`}</div>`}
@@ -747,6 +748,21 @@ Libraries & archives: library
 News: current events, headlines, journalism`.split('\n').map(l=>{const i=l.lastIndexOf(': ');return [l.slice(0,i),l.slice(i+2).split(', ')]})));
 // A line on the card where two neighbors are easy to mix up.
 const DEF={__proto__:null,'Performing art':'Performed live, in front of you: theater, dance, live music. If it was recorded, look in Screen or Music.',Screen:'Recorded moving pictures. The same story on a stage would be theater, in Performing art.',Film:'One work, made to be seen whole. If it unfolds over episodes, it’s TV.',TV:'A story or show that unfolds over episodes. If it’s one complete work, it’s Film, wherever you watched it.',Music:'Songs, albums and the people who make them. A concert you went to is Live music, in Performing art.','Live music':'Music you were in the room for. The songs and artists themselves live in Music.',Theater:'Live on a stage. The script, read as a book, is Drama in Literature.'};
+// Movements, by the art form they sit in: how each differs from its neighbors, then examples. Shown only
+// inside that art form, so a topic called Renaissance under History doesn't get the painting line.
+const MOV={__proto__:null,Painting:{__proto__:null,
+Renaissance:['Calm, balanced scenes, with perspective that makes the space look real. Baroque takes that skill and adds drama.','Raphael’s The School of Athens, Botticelli’s The Birth of Venus'],
+Baroque:['The most dramatic moment, with strong light against deep shadow. Renaissance scenes feel settled; these feel as if they’re happening now.','Caravaggio’s The Calling of Saint Matthew, Rembrandt’s The Night Watch'],
+Impressionism:['A passing moment of light and color, in quick brushstrokes you can see. It still paints what’s there; Cubism takes it apart.','Monet’s Impression, Sunrise; Morisot’s The Cradle'],
+Cubism:['One thing seen from several sides at once, broken into flat pieces. There’s still a real object in there, unlike most Abstract Expressionism.','Picasso’s Girl with a Mandolin, Braque’s Violin and Candlestick'],
+Surrealism:['Dreams and the unconscious: things you can recognize, put together in ways that can’t be.','Dalí’s The Persistence of Memory, Magritte’s The Lovers'],
+'Abstract Expressionism':['Usually nothing to recognize. Large canvases where the feeling comes from the paint itself: sweeping gestures, or fields of color.','Pollock’s Autumn Rhythm, Rothko’s No. 61 (Rust and Blue)']},
+Film:{__proto__:null,
+'German Expressionism':['Silent films from the 1920s where warped sets and hard shadows show fear from the inside. Film noir later borrowed the shadows.','The Cabinet of Dr. Caligari, Nosferatu'],
+'Italian Neorealism':['Poor and working people just after the war, filmed in real streets, often with people who weren’t actors. The opposite of a studio set.','Bicycle Thieves; Rome, Open City'],
+'French New Wave':['Young directors around 1960 breaking the rules with handheld cameras, real streets and sudden cuts. It wants you to notice the filmmaking.','Breathless, The 400 Blows'],
+'New Hollywood':['American directors of the late 1960s and 70s making darker, more personal films inside the studio system. The French New Wave was one of its models.','Bonnie and Clyde, Taxi Driver']}};
+function movOf(n){for(let p=N()[n.parent];p;p=N()[p.parent]){const m=p.el==='air'&&MOV[p.label];if(m)return m[n.label]||null}return null}
 // Genres: name, where it is used (f film and TV, b books), how it differs from its neighbors, examples, other names.
 const GEN=[
 ['Science fiction','fb','A “what if” built on science or technology. If magic explains it, that’s fantasy.','Children of Time, Blade Runner',['sci-fi','scifi','sf']],
