@@ -113,7 +113,7 @@ textarea.notes{min-height:96px}.compose{display:grid;gap:8px;margin:0 0 10px}.co
 .sug{border:1px solid var(--line);border-radius:10px;margin-top:6px;overflow:hidden}.sug button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 12px;font:14px Figtree,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}.sug button:last-child{border-bottom:0}.sug button:hover{background:var(--bg)}
 .conn{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px;align-items:baseline;margin:0 0 10px}.conn>span{font-size:13px;color:var(--mute)}.conn .links{margin:0}
 .gen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.gen .lk button{min-height:36px;padding:6px 10px}
-.sug small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}.sug.tall{max-height:420px;overflow:auto}
+.sug small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}.sug.tall{max-height:600px;overflow:auto}
 .results .hit small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.results .hit span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.results mark{background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
@@ -158,9 +158,9 @@ INFO.air[1]=INFO.air[1].flatMap((q,i)=>[q,INFO.fire[1][i]]);
 INFO.earth[1]=INFO.earth[1].flatMap((q,i)=>[q,INFO.water[1][i]]);
 const WHEEL={fire:x=>`What could you make from, or around, ${x}?`,water:x=>`How do you feel about ${x}, and who shares it with you?`,air:x=>`What have you read, seen or heard that feeds ${x}?`,earth:x=>`What does ${x} need from your practical life: time, space, money?`,ether:x=>`Why does ${x} matter to you at all?`};
 const FACETS=[['core','What it is','a painting, a habit, a person'],['mat','Made of','oil, words, film'],['theme','Theme','loneliness, change'],['place','Where','France, our kitchen'],['time','When','1870s, this year']];
-const LENSSRC={All:'',Movements:'from genre lists','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'from bookstore and film genres',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
+const LENSSRC={All:'',Movements:'from genre lists','By subject':'from Dewey 750s','Country & period':'from Library of Congress',Genre:'common kinds, plus your own',Language:'from Dewey 810–890',Region:'by region','By kind':'from Dewey and Library of Congress','By dimension':'your own scheme: 1 flat \u2192 5 stillness',Period:'by era'};
 const HELP=[['Do we relate to it as a “you”?','earth'],['Are we making it?','fire'],['Are we maintaining or managing it?','earth'],['Are we studying or taking it in?','air'],['Is it about meaning, or why?','ether']];
-const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> If it seems to belong in two places, pick one and link it to the other.','<b>Lenses are questions, not places.</b> You can ask how you feel about anything, and what it needs from you, wherever it lives.','<b>In general goes on the topic; one in particular gets its own.</b> What friendship means to you is a note on Friends. One friend, by name, is a topic inside it. You can ask the same questions of both.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A project lives under its subject.</b> Start it from the subject’s card: your Dylan song goes under Music › Folk › Bob Dylan, and shows there in red.','<b>Make a new category only when three topics need it.</b>'];
+const RULES=['<b>One home per topic.</b> Use “Where does it go?”: the first yes wins.','<b>Elsewhere, link it; don’t copy it.</b> If it seems to belong in two places, pick one and link it to the other.','<b>Lenses are questions, not places.</b> You can ask how you feel about anything, and what it needs from you, wherever it lives.','<b>In general goes on the topic; one in particular gets its own.</b> What friendship means to you is a note on Friends. One friend, by name, is a topic inside it. You can ask the same questions of both.','<b>Each level means one thing:</b> Painting › Impressionism › Monet › Water Lilies.','<b>A project lives under its subject.</b> Start it from the subject’s card: your Dylan song goes under Music › Bob Dylan, and shows there in red.','<b>Make a new category only when three topics need it.</b>'];
 
 function seed(){
  const N={};let c=0;
@@ -319,11 +319,15 @@ const unsorted=()=>kidsAll(UN).sort((a,b)=>b.id>a.id?1:-1);
 // Genre is a label (n.g, a list of names), not a place, so Film holds films and Fiction holds fiction.
 // Older maps have genre topics inside Film and Fiction. They stay saved as they are: whatever is inside
 // one counts as having that genre, and the topic itself is only shown if something is written on it.
-const PLACES=new Set(['film','movie','tv','tvshow','television','fiction','novel']);
+// The letter says which genres fit there (see GEN).
+const PLACES=new Map(Object.entries({film:'f',movie:'f',tv:'f',tvshow:'f',television:'f',fiction:'b',novel:'b',music:'m',livemusic:'m',photography:'p',theater:'t',theatre:'t',dance:'d',poetry:'y'}));
+const kindOf=p=>p?PLACES.get(norm(p.label)):'';
 const named=n=>n.el==='air'&&!n.ref&&!n.proj&&!n.virtual&&PLACES.has(norm(n.label));
 function isPlace(n){if(!n||!named(n))return false;for(let p=N()[n.parent];p;p=N()[p.parent])if(named(p))return false;return true}
 const starter=n=>/^s\d+$/.test(n.id);
-const isGT=n=>n.lens==='Genre'&&(starter(n)||GEN.some(g=>norm(g[0])===norm(n.label)))&&isPlace(N()[n.parent]);
+// In the newer places (music and so on) a topic named like a genre, with topics inside, counts too: Folk › Bob Dylan.
+const isGT=n=>{if(n.proj||n.ref)return false;const p=N()[n.parent];if(!isPlace(p))return false;const k=kindOf(p),g=GEN.find(g=>norm(g[0])===norm(n.label));
+ return n.lens==='Genre'?starter(n)||!!g:!n.lens&&!/[fb]/.test(k)&&!!g&&g[1].includes(k)&&kidsAll(n.id).length>0};
 const hid=n=>isGT(n)&&!started(n)&&!Object.keys(n.f||{}).length&&!(n.aka||[]).length;
 // Inside a place, a group (a movement, a country) sorts works; anything else is a work.
 const isGroup=n=>starter(n)||!!n.grp||isGT(n)||!!(n.lens&&n.lens!=='Genre'&&kidsAll(n.id).length);
@@ -332,7 +336,7 @@ function placeOf(n){if(isGroup(n))return null;let p=N()[n.parent];while(p&&!isPl
 const homeOf=n=>{const p=N()[n.parent];return p&&hid(p)?N()[p.parent]:p};
 const genresOf=n=>{if(Array.isArray(n.g))return n.g;const p=N()[n.parent];return p&&isGT(p)?[p.label]:[]};
 const byName=a=>a.sort((x,y)=>x.label.localeCompare(y.label));
-function placeRing(id,lens){const all=byName(worksIn(id));if(lens==='All')return all;
+function placeRing(id,lens){const all=byName(worksIn(id));if(lens==='All')return byName(all.concat(kidsAll(id).filter(n=>!n.lens&&isGT(n)&&!hid(n))));
  const rest=tagPage(`@n:${id}:${lens}`),tail=rest.items.length?[rest]:[];
  if(lens==='Genre'){const m=new Map();all.forEach(n=>genresOf(n).forEach(g=>{const k=norm(g);m.set(k,(m.get(k)||0)+1)}));
   kidsAll(id).filter(n=>isGT(n)&&!hid(n)).forEach(n=>{const k=norm(n.label);if(!m.has(k))m.set(k,0)});
@@ -352,20 +356,22 @@ function tagPage(id){if(typeof id!=='string'||id[0]!=='@')return null;const [kin
 function tagCard(n){const by=new Map();n.items.forEach(id=>{const x=N()[id],h=placeOf(x)||homeOf(x)||x,k=nameOf(h);if(!by.has(k))by.set(k,[]);by.get(k).push(x)});
  const chip=x=>`<button class="chip" data-go="${esc(x.id)}">${esc(nameOf(x))}</button>`;
  return `<div class="tag" style="--c:var(--air)"><i></i>${esc(n.tag)}</div><h2 class="ttl" style="margin:0">${esc(n.label)}</h2>${n.gen?`<p class="def">${esc(n.gen[2])}</p><p class="def">For example: ${esc(n.gen[3])}.</p>`:''}
- ${[...by].map(([k,x])=>`<h3>${esc(k)}</h3><div class="links">${x.map(chip).join('')}</div>`).join('')||`<p class="def">Nothing here yet.${n.tag==='Genre'?' Open a film, a show or a novel and tap “Add a genre”.':''}</p>`}
+ ${[...by].map(([k,x])=>`<h3>${esc(k)}</h3><div class="links">${x.map(chip).join('')}</div>`).join('')||`<p class="def">Nothing here yet.${n.tag==='Genre'?' Open a film, a song, a book or a photo and tap “Add a genre”.':''}</p>`}
  ${n.own&&n.own.length?`<h3>Written about ${esc(n.label)}</h3><div class="links">${n.own.map(x=>`<button class="chip" data-go="${esc(x.id)}">${esc(nameOf(homeOf(x)))} › ${esc(x.label)}</button>`).join('')}</div>`:''}`}
 // ---------- choosing a genre ----------
 let genAll=false;
-const allGenres=()=>{const m=new Map(GEN.map(g=>[norm(g[0]),{name:g[0],g,used:0}]));Object.values(N()).forEach(n=>genresOf(n).forEach(v=>{const k=norm(v);if(!k)return;if(!m.has(k))m.set(k,{name:v,g:null,used:0});m.get(k).used++}));return [...m.values()]};
-const genRank=(x,k)=>Math.min(rank(x.name,k),...(x.g?x.g[4]:[]).map(a=>rank(a,k)+.5));
-const findGenres=(v,max)=>{const k=norm(v);return k?allGenres().map(x=>[x,genRank(x,k)]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||b[0].used-a[0].used).slice(0,max):[]};
-function genSug(n){const v=$('gname').value.trim(),have=new Set(genresOf(n).map(norm)),p=placeOf(n),w=p&&/^(fiction|novel)$/.test(norm(p.label))?'b':'f',fits=x=>!x.g||x.g[1].includes(w)?0:1,free=x=>!have.has(norm(x.name));
- const hits=findGenres(v,99),list=v?hits.map(x=>x[0]).filter(free):allGenres().filter(free).sort((a,b)=>fits(a)-fits(b)||b.used-a.used),few=genAll&&!v?byLabel(list):list.slice(0,5);
+const allGenres=()=>{const m=new Map(GEN.map(g=>[norm(g[0]),{name:g[0],g,used:0,at:new Set(g[1])}]));Object.values(N()).forEach(n=>{const gs=genresOf(n);if(!gs.length)return;const w=kindOf(placeOf(n));gs.forEach(v=>{const k=norm(v);if(!k)return;if(!m.has(k))m.set(k,{name:v,g:null,used:0,at:new Set()});const x=m.get(k);x.used++;if(w)x.at.add(w)})});return [...m.values()]};
+// Genres that fit where the topic lives come first, so “jazz” under Dance means jazz dance.
+const fitsIn=(x,w)=>!w||x.at.has(w)?0:1;
+const genRank=(x,k)=>Math.min(rank(x.name,k),...(x.g?x.g[4]:[]).map(a=>a[0]==='~'?rank(a.slice(1),k)+1.5:rank(a,k)+.5));
+const findGenres=(v,max,w)=>{const k=norm(v);return k?allGenres().map(x=>[x,genRank(x,k)]).filter(x=>x[1]<9).sort((a,b)=>(w?(a[1]>=1)-(b[1]>=1)||fitsIn(a[0],w)-fitsIn(b[0],w):0)||a[1]-b[1]||b[0].used-a[0].used).slice(0,max):[]};
+function genSug(n){const v=$('gname').value.trim(),have=new Set(genresOf(n).map(norm)),w=kindOf(placeOf(n)),free=x=>!have.has(norm(x.name));
+ const hits=findGenres(v,99,w),list=v?hits.map(x=>x[0]).filter(free):allGenres().filter(x=>free(x)&&!fitsIn(x,w)).sort((a,b)=>b.used-a.used),few=genAll&&!v?byLabel(list):list.slice(0,5);
  const exact=hits.some(x=>x[1]<1),taken=hits.some(x=>x[1]<1&&!free(x[0]));
  $('gsug').innerHTML=(taken?'<p class="hint" style="padding:0 12px">Already added.</p>':'')+few.map(x=>`<button data-addg="${esc(x.name)}">${esc(x.name)}${x.g?`<small>${esc(x.g[2])}</small>`:''}</button>`).join('')+(v&&!exact&&norm(v)?`<button data-addg="${esc(v)}">Add “${esc(cut(v,40))}” as your own</button>`:'')+(!v&&!genAll&&list.length>5?`<button data-act="genall"><b>Show all ${list.length}</b></button>`:'');
  $('gsug').hidden=false}
 const byLabel=a=>a.sort((x,y)=>x.name.localeCompare(y.name));
-function addGenre(n,v){v=v.trim();if(!norm(v))return;const hit=findGenres(v,1)[0],name=hit&&hit[1]<1?hit[0].name:v,have=genresOf(n);
+function addGenre(n,v){v=v.trim();if(!norm(v))return;const hit=findGenres(v,1,kindOf(placeOf(n)))[0],name=hit&&hit[1]<1?hit[0].name:v,have=genresOf(n);
  if(!have.some(g=>norm(g)===norm(name)))n.g=[...have,name];mark(n.id);render();const b=document.querySelector('[data-act=gopen]');if(b)b.focus({preventScroll:true})}
 const genreRow=n=>{const g=genresOf(n);if(!g.length&&!placeOf(n))return '';
  return `<div class="gen">${g.map(v=>`<span class="lk"><button data-go="${esc('@g:'+norm(v))}">${esc(v)}</button><button data-delg="${esc(v)}" aria-label="Remove genre ${esc(v)}">×</button></span>`).join('')}<button class="txt" data-act="gopen">${g.length?'Add another genre':'Add a genre'}</button></div><div id="gbox" hidden><input id="gname" aria-label="Genre" placeholder="Type a genre, or pick one" autocomplete="off"><div class="sug tall" id="gsug"></div></div>`};
@@ -768,35 +774,79 @@ Film:{__proto__:null,
 'French New Wave':['Young directors around 1960 breaking the rules with handheld cameras, real streets and sudden cuts. It wants you to notice the filmmaking.','Breathless, The 400 Blows'],
 'New Hollywood':['American directors of the late 1960s and 70s making darker, more personal films inside the studio system. The French New Wave was one of its models.','Bonnie and Clyde, Taxi Driver']}};
 function movOf(n){for(let p=N()[n.parent];p;p=N()[p.parent]){const m=p.el==='air'&&MOV[p.label];if(m)return m[n.label]||null}return null}
-// Genres: name, where it is used (f film and TV, b books), how it differs from its neighbors, examples, other names.
+// Genres: name, where it is used (f film and TV, b books, m music, p photography, t theater, d dance,
+// y poetry), how it differs from its neighbors, examples, other names.
+// A ~ marks a narrower kind: it finds the genre, but people can still add it as their own.
 const GEN=[
 ['Science fiction','fb','A “what if” built on science or technology. If magic explains it, that’s fantasy.','Children of Time, Blade Runner',['sci-fi','scifi','sf']],
 ['Fantasy','fb','Magic or myth is real. If science explains it, that’s science fiction.','The Lord of the Rings, Pan’s Labyrinth',['magic']],
 ['Mystery','fb','Something already happened, and someone works out what. A thriller looks ahead to what might happen.','Murder on the Orient Express, Knives Out',['detective','whodunit']],
 ['Thriller','fb','Danger is coming, and the tension is whether it can be stopped.','The Silence of the Lambs, Gone Girl',['suspense']],
-['Crime','fb','Follows criminals or the people after them. Unlike a mystery, you may know who did it.','The Godfather, Breaking Bad',['gangster','heist']],
-['Drama','f','Serious, and driven by people and their choices more than by action or jokes.','Past Lives, Manchester by the Sea',[]],
-['Comedy','fb','Made first of all to amuse.','Some Like It Hot, Three Men in a Boat',['funny','humor','sitcom']],
-['Romance','fb','The love story is the main story, not a side plot.','Pride and Prejudice, Before Sunrise',['love story','romcom','romantic comedy']],
+['Crime','fb','Follows criminals or the people after them. Unlike a mystery, you may know who did it.','The Godfather, Breaking Bad',['~gangster','~heist']],
+['Drama','ft','Serious, and driven by people and their choices more than by action or jokes.','Past Lives, Manchester by the Sea',[]],
+['Comedy','fbt','Made first of all to amuse.','Some Like It Hot, Three Men in a Boat, Twelfth Night',['funny','humor','~sitcom']],
+['Romance','fb','The love story is the main story, not a side plot.','Pride and Prejudice, Before Sunrise',['love story','~romcom','~romantic comedy']],
 ['Horror','fb','Made to frighten or unsettle. A thriller wants suspense; horror wants dread.','Dracula, The Shining',['scary']],
 ['Literary','b','Style and inner life matter more than plot. A loose label: a book can be literary and something else too.','Mrs Dalloway, Beloved',['literary fiction']],
-['Historical','fb','Set in a real past that shapes the story.','Wolf Hall, Barry Lyndon',['historical fiction','period piece','costume drama']],
+['Historical','fbt','Set in a real past that shapes the story.','Wolf Hall, Barry Lyndon, Henry V',['historical fiction','history play','period piece','costume drama']],
 ['Magical realism','fb','The ordinary world, where impossible things happen and nobody is much surprised. Fantasy builds its own rules.','One Hundred Years of Solitude, Like Water for Chocolate',['magic realism']],
 ['Dystopian','fb','A society gone badly wrong.','Nineteen Eighty-Four, Children of Men',['dystopia']],
 ['Coming of age','fb','Someone young grows up, and that change is the story.','The Catcher in the Rye, Lady Bird',['bildungsroman','teen']],
 ['Adventure','fb','A journey or quest full of risk.','Treasure Island, Raiders of the Lost Ark',['quest']],
-['Action','f','Fights, chases and stunts carry the story.','Die Hard, Mad Max: Fury Road',['superhero']],
+['Action','f','Fights, chases and stunts carry the story.','Die Hard, Mad Max: Fury Road',['~superhero']],
 ['War','fb','Life in, or right around, a war.','All Quiet on the Western Front, Saving Private Ryan',[]],
 ['Western','fb','The American frontier: open land, and law that may not hold.','True Grit, The Searchers',['cowboy']],
 ['Film noir','f','Dark crime stories, mostly from the 1940s and 50s, where one bad choice leads to the next.','Double Indemnity, The Big Sleep',['noir']],
-['Satire','fb','Uses humor to criticize. Comedy can be only for fun; satire has a target.','Animal Farm, Dr. Strangelove',['parody']],
+['Satire','fbt','Uses humor to criticize. Comedy can be only for fun; satire has a target.','Animal Farm, Dr. Strangelove',['~parody']],
 ['Gothic','b','Old houses, secrets and dread, often with a romance inside.','Wuthering Heights, Rebecca',[]],
-['Musical','f','People sing, and the songs carry the story.','Singin’ in the Rain, West Side Story',[]],
+['Musical','ft','People sing, and the songs carry the story. An opera is sung nearly all the way through.','Singin’ in the Rain, West Side Story',[]],
 ['Biopic','f','A real person’s life, played by actors. With the real people on screen, it’s a documentary.','Gandhi, Malcolm X',['biography','biographical']],
-['Documentary','f','Real people and events, not actors playing a story.','Hoop Dreams, Planet Earth',['docuseries','nonfiction']],
-['Animation','f','Drawn or computer-made. That’s how it’s made, not what it’s about, so you may want a second genre.','Spirited Away, Toy Story',['cartoon','anime']],
+['Documentary','fp','Real people and events, not staged or acted.','Hoop Dreams, Planet Earth, Dorothea Lange’s Migrant Mother',['~docuseries','nonfiction','~photojournalism','news photo']],
+['Animation','f','Drawn or computer-made. That’s how it’s made, not what it’s about, so you may want a second genre.','Spirited Away, Toy Story',['~cartoon','~anime']],
 ['Children’s','fb','Made for children, though adults may love it too.','Charlotte’s Web, Paddington',['kids','family film']],
-['Reality TV','f','Real people in situations set up for the show. A documentary mostly follows what would happen anyway.','Survivor, The Great British Bake Off',['reality show']]];
+['Reality TV','f','Real people in situations set up for the show. A documentary mostly follows what would happen anyway.','Survivor, The Great British Bake Off',['reality show']],
+['Classical','m','Written down by a composer, then performed from the page. Jazz leaves more for the players to make up.','Bach’s Cello Suites, Beethoven’s Fifth Symphony',['orchestra','~symphony','~chamber music']],
+['Opera','mt','A story sung nearly all the way through, usually with an orchestra. A musical has more talking.','La Bohème, Tosca',[]],
+['Folk','m','Songs handed down by ordinary people, or written in that spirit, often with acoustic instruments.','Woody Guthrie, Joan Baez',['folk music','traditional','acoustic']],
+['Blues','m','Grew out of Black life in the American South: bent notes, a repeating pattern, and hard times. Jazz and rock both drew on it.','Robert Johnson, B.B. King',[]],
+['Jazz','m','The players make up much of it as they go, around a tune they all know.','Miles Davis’s Kind of Blue, Ella Fitzgerald',['~bebop','~swing','~big band']],
+['Gospel','m','Songs of Christian faith, rooted in the Black church. Soul took its sound and sang about everyday life.','Mahalia Jackson, Aretha Franklin’s Amazing Grace',['~spirituals','worship music']],
+['Country','m','Plainspoken stories from the rural South, with guitar, fiddle or steel guitar. Folk is a close cousin.','Hank Williams, Dolly Parton',['~bluegrass','~honky-tonk']],
+['Rock','m','Electric guitar, bass and drums with a strong beat, usually built around a band.','The Beatles, Led Zeppelin',['rock and roll','~punk','~metal','~indie']],
+['Pop','m','Made to be catchy and widely liked. It’s less one sound than an aim, so it borrows from all the others.','ABBA, Madonna',['top 40']],
+['Soul and R&B','m','Gospel feeling turned to love and everyday life, over a groove.','Aretha Franklin’s Respect, Marvin Gaye’s What’s Going On',['soul','r&b','rnb','rhythm and blues','~funk','~motown']],
+['Hip-hop','m','Rapping over a beat, often built from pieces of older records. Rhythm and words matter more than melody.','Public Enemy, Kendrick Lamar',['rap']],
+['Electronic','m','Made mostly with synthesizers, drum machines and computers.','Kraftwerk, Daft Punk',['~techno','~house music','~edm','synth']],
+['Portrait','p','A particular person is the subject, and usually knows it. Street photography catches people unposed.','Yousuf Karsh’s Winston Churchill, a family picture where everyone looks up',['~headshot','~self-portrait','~selfie']],
+['Landscape','p','The wide view: land, sea and sky. Nature photography comes in close.','Ansel Adams’s The Tetons and the Snake River, the beach at sunrise',['scenery','~seascape']],
+['Street','p','Unposed life in public places, caught as it happens. Documentary sets out to tell a particular story.','Henri Cartier-Bresson’s Behind the Gare Saint-Lazare, Vivian Maier’s Chicago',['street photography','candid']],
+['Still life','p','Objects, usually arranged, and nobody in the picture.','Edward Weston’s Pepper No. 30, a bowl of fruit by a window',['~food photography','tabletop']],
+['Nature','p','Plants and animals, often up close. Landscape is the wide view.','Karl Blossfeldt’s plants, a bird at the feeder',['~wildlife','~macro','~flowers']],
+['Buildings','p','A building or a room is the subject, not just the background.','Julius Shulman’s Case Study House No. 22, an empty stairwell',['architectural','architecture','~interiors']],
+['Fashion','p','Clothes and style are the point, even when a person wears them. In a portrait, the person is.','Richard Avedon’s Dovima with Elephants, a magazine cover',[]],
+['Abstract','p','Shape, light or texture matters more than knowing what you’re looking at.','Man Ray’s rayographs, peeling paint up close',['experimental']],
+['Tragedy','t','It ends badly, often because of who the main character is or what they chose.','Oedipus Rex, Hamlet',['tragic']],
+['Farce','t','Comedy at full speed: mix-ups, disguises, slamming doors. Satire has a target; farce wants chaos.','Noises Off, Boeing-Boeing',['~slapstick']],
+['Absurdist','t','Life makes no clear sense, and neither does the plot. Funny and bleak at once.','Waiting for Godot, The Bald Soprano',['theatre of the absurd','theater of the absurd','absurd']],
+['Improv','t','Made up on the spot, often from what the audience calls out.','Whose Line Is It Anyway? and a local improv night',['improvisation','improvised']],
+['Ballet','d','Formal, upright steps with the legs turned out, sometimes on the tips of the toes.','Swan Lake, The Nutcracker',['pointe']],
+['Modern dance','d','Broke away from ballet in the early 1900s: bare feet, weight, and the pull of the floor. It has its own set techniques.','Martha Graham’s Appalachian Spring, Alvin Ailey’s Revelations',['modern']],
+['Contemporary dance','d','Mixes ballet, modern and anything else, with no one technique. People don’t always agree where modern ends and this begins.','Pina Bausch’s Café Müller, most new work by dance companies today',['contemporary']],
+['Jazz dance','d','Sharp, rhythmic and showy, and at home in musicals.','Bob Fosse’s Chicago, A Chorus Line',['jazz','broadway dance']],
+['Tap','d','The shoes make the rhythm, so the dancer is also the drummer.','Fred Astaire, Savion Glover',['tap dance']],
+['Ballroom','d','Partner dances with set steps, done socially or in competition.','the waltz, the foxtrot',['ballroom dance','~waltz','~foxtrot','partner dance']],
+['Latin dance','d','Dances from Latin America, mostly with a partner, led by the hips and the beat.','salsa, samba',['latin','~salsa','~tango','~samba','~bachata']],
+['Folk dance','d','Belongs to a community and is handed down. It’s often more for joining in than for watching.','square dancing, Irish set dancing',['folk','traditional dance','~square dance']],
+['Hip-hop dance','d','Grew up at parties and on the street alongside hip-hop music.','breaking, popping',['hip-hop','street dance','~breakdancing']],
+['Lyric','y','Short and personal: one voice and a feeling. A narrative poem tells a story instead.','Emily Dickinson’s “Hope” is the thing with feathers, Sappho’s fragments',['lyric poem']],
+['Narrative','y','A poem that tells a story.','The Raven, The Rime of the Ancient Mariner',['narrative poem','story poem']],
+['Epic','y','A very long story in verse, usually about a hero and the fate of a people.','The Odyssey, Beowulf',['epic poem']],
+['Ballad','y','A story in short rhyming verses, close to a song. Many were sung first.','Barbara Allen, La Belle Dame sans Merci',['ballade']],
+['Sonnet','y','Fourteen lines, with a turn in the thought along the way.','Shakespeare’s Sonnet 18, Ozymandias',[]],
+['Ode','y','Praises someone or something, or thinks hard about it. An elegy mourns.','Ode to a Nightingale, Neruda’s Ode to My Socks',['tribute']],
+['Elegy','y','Mourns someone or something lost.','O Captain! My Captain!, In Memoriam',['lament','funeral poem']],
+['Haiku','y','Three short lines from a Japanese form, usually one moment, often in nature.','Bashō’s old pond, Issa’s snail on Mount Fuji',[]],
+['Free verse','y','No set rhyme or meter. It follows the rhythm of speech.','Leaves of Grass, The Red Wheelbarrow',['open form']]];
 // Names match when they differ only by capitals, spaces, punctuation or a final s.
 const norm=v=>v.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]/gu,'').replace(/s$/,'');
 function near(a,b,max){if(Math.abs(a.length-b.length)>max)return false;let p=[...Array(b.length+1).keys()];
@@ -851,7 +901,7 @@ function capture(){const v=$('q').value.trim();if(!v)return $('q').focus();noteA
 const canHold=(n,x)=>x.id!==n.id&&x.id!==UN&&x.id!==n.parent&&!isUn(x)&&!desc(n.id).includes(x.id)&&(!!n.proj||(!x.proj&&x.id!=='fire'));
 const canLink=(n,x)=>x.id!==n.id&&!FIXED.includes(x.id)&&x.id!==UN&&!n.links.includes(x.id);
 function suggest(n,inp,box,ok,attr){const m=search($(inp).value,x=>ok(n,x),5);$(box).innerHTML=m.map(([x])=>`<button data-${attr}="${esc(x.id)}">${esc(pathOf(x))}</button>`).join('');$(box).hidden=!m.length;
- const hint=$(attr==='mv'?'mvhint':'conhint');if($(inp).value.trim()){const g=!m.length&&findGenres($(inp).value,1)[0];hint.textContent=m.length?'':g&&g[1]<4?`${g[0].name} is a genre now, not a place. ${attr==='mv'?'File this in Film, TV or Fiction, then tap “Add a genre”.':'Use “Add a genre” under the name of a film, show or novel.'}`:'No match. Try another word.'}}
+ const hint=$(attr==='mv'?'mvhint':'conhint');if($(inp).value.trim()){const g=!m.length&&findGenres($(inp).value,1)[0];hint.textContent=m.length?'':g&&g[1]<4?`${g[0].name} is a genre now, not a place. ${attr==='mv'?'File this by what it is, such as Film, Music or Poetry, then tap “Add a genre”.':'Use “Add a genre” under the name of the film, song or book.'}`:'No match. Try another word.'}}
 function moveTo(x,home,lens){const g=genresOf(x);if(g.length)x.g=g;x.parent=home.id;delete x.lens;if(lens)x.lens=lens;const all=desc(x.id);all.forEach(id=>N()[id].el=N()[id].proj?'fire':home.el);mark(...all)}
 function move(n,x){if(!x||!canHold(n,x))return;if(!isUn(n)&&!confirm(`Move “${n.label}” and everything inside it into “${nameOf(x)}”?`))return;
  // No lens: it shows however the new place is sorted.
