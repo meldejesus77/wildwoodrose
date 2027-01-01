@@ -10,6 +10,7 @@ import { applyPatch, type ExploreMap, type ExplorePatch, type ExplorePerson } fr
 // creates; it never alters or drops anything. Queries use plain SQL so they don't depend on
 // a regenerated Prisma client.
 const MAP_ID = 'main';
+const BACKUP_ID = 'backup-before-merge-2027-01';
 
 let tableReady: Promise<unknown> | null = null;
 
@@ -25,6 +26,13 @@ export function ensureMapTable() {
           CONSTRAINT "ExploreMap_pkey" PRIMARY KEY ("id")
         )`,
       )
+      // Keeps one untouched copy of the map from before Sustain and Relate were merged. It is made
+      // the first time the map is read after this deploys, and never changed after that. If it can't
+      // be made, the map doesn't load, so the page can't merge anything without it.
+      .then(() => prisma.$executeRaw`
+        INSERT INTO "ExploreMap" ("id", "data", "version", "updatedAt")
+        SELECT ${BACKUP_ID}, "data", "version", "updatedAt" FROM "ExploreMap" WHERE "id" = ${MAP_ID}
+        ON CONFLICT ("id") DO NOTHING`)
       .catch((err: unknown) => {
         tableReady = null;
         throw err;
