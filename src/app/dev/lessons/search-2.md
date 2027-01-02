@@ -6,6 +6,24 @@ chunks: 3
 source: "Run on Elasticsearch 8.13.0; every result shown is real"
 ---
 
+### Open the dashboard
+
+- **On the Mac:** [localhost:5601](http://localhost:5601)
+- **On the iPad:** run this on the Mac to see the address, then bookmark it on the iPad. Both must be on the same Wi-Fi.
+
+```
+echo "http://$(scutil --get LocalHostName).local:5601"
+```
+
+- **Username:** `elastic`, on both.
+- **Password:** the same on both. It was made for this practice setup, so it isn't your password for this site. Run this on the Mac to see it, then save the part after `=` in your Passwords app:
+
+```
+grep '^LAB_PASSWORD=' ~/Desktop/apps/elasticsearch-lab/.env
+```
+
+- **Page won't open?** The Mac may be asleep, or the programs may be stopped. Chunk 4 shows how to start them.
+
 ## Chunk 4 — Start Elasticsearch and Open Its Dashboard
 
 1. Session 1 explained how search works.
@@ -33,8 +51,8 @@ Everything is already on your Mac. This script starts both programs:
 ~/Desktop/apps/elasticsearch-lab/start.sh
 ```
 
-3. Wait for "Ready", usually under a minute. It prints two addresses, one for the Mac and one for the iPad, and says where to find the password.
-4. Open the address in a browser and sign in as `elastic`. If a welcome page appears, choose **Explore on my own**.
+3. Wait for "Ready", usually under a minute.
+4. Open the dashboard and sign in, using the box at the top of this page. If a welcome page appears, choose **Explore on my own**.
 
 - From step 4 on, you can do everything on the iPad. It must be on the same Wi-Fi as the Mac, and the Mac must stay awake.
 

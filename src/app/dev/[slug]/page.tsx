@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation'
-import { Badge, Group, Stack, Text, Title } from '@mantine/core'
+import { Badge, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { requireDevOwner } from '@/lib/devAccess'
 import prisma from '@/lib/prisma'
 import { latestAnswers } from '@/lib/devVerdict'
 import { getLesson } from '@/lib/lessons'
 import { createSession } from '../_actions/createSession'
+import { ChunkContent } from './ChunksViewer'
 import LessonInteractive from './LessonInteractive'
 
 export const dynamic = 'force-dynamic'
@@ -51,6 +52,12 @@ export default async function LessonPage({ params }: Props) {
           <Text size="sm" c="dimmed">Source: {lesson.meta.source}</Text>
         )}
       </Stack>
+
+      {lesson.intro && (
+        <Paper withBorder p="md" radius="md">
+          <ChunkContent content={lesson.intro} />
+        </Paper>
+      )}
 
       <LessonInteractive
         chunks={lesson.chunks}

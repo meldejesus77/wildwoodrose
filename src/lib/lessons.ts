@@ -27,6 +27,7 @@ export type LessonChunk = {
 
 export type ParsedLesson = {
   meta: LessonMeta
+  intro: string // text before the first chunk, shown in a box at the top of the page
   chunks: LessonChunk[]
   raw: string
 }
@@ -68,6 +69,7 @@ export function getLesson(slug: string): ParsedLesson {
 
   // Split on ## Chunk N — boundaries
   const parts = content.split(/(?=^## Chunk \d+ —)/m).filter(Boolean)
+  const intro = parts[0]?.startsWith('## Chunk') ? '' : (parts[0] ?? '').trim()
   const chunks: LessonChunk[] = []
   let globalQuestionIndex = 0
 
@@ -95,7 +97,7 @@ export function getLesson(slug: string): ParsedLesson {
     })
   }
 
-  return { meta, chunks, raw }
+  return { meta, intro, chunks, raw }
 }
 
 export function getAllLessons(): LessonMeta[] {

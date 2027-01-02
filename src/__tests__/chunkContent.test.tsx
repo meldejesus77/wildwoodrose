@@ -12,3 +12,12 @@ it('keeps counting after a code block, and starts again in a new list', () => {
   expect(Array.from(container.querySelectorAll('ol')).map((ol) => ol.start)).toEqual([1, 3, 1])
   expect(container.querySelector('pre')?.textContent).toBe('start.sh')
 })
+
+it('turns web links into links that open in a new tab, and leaves other addresses as text', () => {
+  const content = 'Open [the dashboard](http://localhost:5601) or [this](javascript:alert)'
+  const { container } = render(<MantineProvider><ChunkContent content={content} /></MantineProvider>)
+  const links = container.querySelectorAll('a')
+  expect(links).toHaveLength(1)
+  expect(links[0].getAttribute('href')).toBe('http://localhost:5601')
+  expect(links[0].target).toBe('_blank')
+})
